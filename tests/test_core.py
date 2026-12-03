@@ -74,7 +74,7 @@ def test_composition_dependent_fd_parameters_match_model_equations():
         VehicleClass("HDV", 3.0, 5.0, reference_share=0.5),
         VehicleClass("CAV", 0.9, 5.0, reference_share=0.5),
     ]
-    sim = CTMSimulator(net, vehicles, demand, demand, dt=5.0)
+    sim = CTMSimulator(net, vehicles, demand, demand, dt=5.0, empty_cell_composition="reference")
     tau_bar = 0.5*3.0 + 0.5*0.9
     vf = 8.33
     expected_qmax = vf / (vf*tau_bar + 5.0)
@@ -82,6 +82,47 @@ def test_composition_dependent_fd_parameters_match_model_equations():
     qmax, w = sim.effective_parameters()
     assert np.isclose(qmax[0], expected_qmax)
     assert np.isclose(w[0], expected_w)
+
+
+def test_empty_cell_uses_largest_capacity_by_default():
+    from mixsim import CTMSimulator, Demand, VehicleClass, build_single_intersection
+    net = build_single_intersection()
+    demand = Demand()
+    demand.add_od_profile(
+        origin_link=1, destination_node="D3", class_name="HDV",
+        profile=Demand.constant_profile(0.0), assignment="fixed_shortest", network=net,
+    )
+    vf = 8.33
+    for tau_cav in (0.9, 3.6):
+        vehicles = [
+            VehicleClass("HDV", 3.0, 5.0, reference_share=0.5),
+            VehicleClass("CAV", tau_cav, 5.0, reference_share=0.5),
+        ]
+        sim = CTMSimulator(net, vehicles, demand, demand, dt=5.0)
+        qmax, _ = sim.effective_parameters()
+        tau_min = min(3.0, tau_cav)
+        assert np.allclose(qmax, vf / (vf * tau_min + 5.0))
+
+
+def test_cyclic_max_pressure_greens_fill_cycle():
+    from mixsim import CTMSimulator, CyclicMaxPressureController, Demand, VehicleClass, build_single_intersection
+    net = build_single_intersection()
+    demand = Demand(seed=1)
+    for o, d in ((1, "D3"), (2, "D4")):
+        demand.add_od_profile(
+            origin_link=o, destination_node=d, class_name="HDV",
+            profile=Demand.constant_profile(600.0 if o == 1 else 200.0),
+            assignment="fixed_shortest", network=net,
+        )
+    ctl = CyclicMaxPressureController(cycle_s=60.0, eta=0.02, lost_time_s=5.0)
+    sim = CTMSimulator(net, [VehicleClass("HDV", 3.0, 5.0)], demand, demand,
+                       signal_controller=ctl, dt=5.0, capture_routing_history=False)
+    sim.run(120)
+    assert ctl.greens_log
+    for _, _, greens in ctl.greens_log:
+        assert np.isclose(sum(greens), 60.0 - 5.0 * len(greens), atol=0.05)
+    # the busier approach receives more green once queues have formed
+    assert ctl.greens_log[-1][2][0] > ctl.greens_log[-1][2][1]
 
 
 def test_demand_units_and_conservative_small_run():

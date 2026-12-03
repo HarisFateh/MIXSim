@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — IEEE Access revision
+
+- added `CyclicMaxPressureController`, a cyclic-phase Max Pressure controller (Le et al., 2015) with the same cycle, phase order, and lost time as the fixed-time controllers; this is the Max Pressure controller of the revised paper;
+- the fundamental diagram of an exactly empty cell now uses the composition with the largest capacity by default (`empty_cell_composition="max_capacity"`), so the receiving flow of an empty cell never restricts the inflow below the capacity of the arriving vehicles; the reference composition is only kept as the fallback composition of movements without vehicles, which does not affect any flow; the previous behaviour remains available with `empty_cell_composition="reference"`, and the reference results and all networks of the paper give identical densities and flows with both settings;
+- added `revision/` with the scripts that produce the new results of the revised paper (lost time and cycle length, discretization with five demand realizations, state-based RMSE metrics, heterogeneous composition, corridor, literature parameters);
+- added tests for the cyclic Max Pressure controller and the empty-cell rule.
+
 ## 1.1.0 — travel-time routing revision
 
 - replaced the heuristic occupied-storage routing penalty with an instantaneous state-based link travel-time estimate derived from the current composition-dependent triangular fundamental diagram;

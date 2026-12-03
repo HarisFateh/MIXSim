@@ -11,6 +11,7 @@ from .signal_controller import (
     DemandProportionalFixedTimeController,
     HeterogeneousMaxPressureController,
 )
+from .cyclic_max_pressure import CyclicMaxPressureController
 from .saturation_controller import (
     SaturationController,
     FixedSaturationController,
@@ -39,6 +40,7 @@ __all__ = [
     "PhasePlanSignalController",
     "DemandProportionalFixedTimeController",
     "HeterogeneousMaxPressureController",
+    "CyclicMaxPressureController",
     "SaturationController",
     "FixedSaturationController",
     "MovementCompositionSaturationController",
@@ -51,4 +53,4 @@ __all__ = [
     "build_grid_4x4",
 ]
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
