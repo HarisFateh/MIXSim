@@ -92,6 +92,7 @@ class CTMSimulator:
         check_jam_density_consistency: bool = True,
         reference_class_share_by_cell: np.ndarray | None = None,
         capture_routing_history: bool = True,
+        empty_cell_composition: str = "max_capacity",
     ) -> None:
         if dt <= 0:
             raise ValueError("dt must be positive")
@@ -147,6 +148,9 @@ class CTMSimulator:
             [c.destination_node for c in self.commodities], dtype=int
         )
 
+        if empty_cell_composition not in ("max_capacity", "reference"):
+            raise ValueError("empty_cell_composition must be 'max_capacity' or 'reference'")
+        self.empty_cell_composition = empty_cell_composition
         raw_ref = np.array([vc.reference_share for vc in self.vehicle_classes], dtype=float)
         if raw_ref.sum() <= 0:
             raw_ref = np.ones(self.n_classes, dtype=float)
@@ -170,6 +174,24 @@ class CTMSimulator:
             if np.any(row_sum <= 0):
                 raise ValueError("Each reference_class_share_by_cell row must have positive sum")
             self.reference_class_share_by_cell = ref_cell / row_sum[:, None]
+
+        # Composition used for the fundamental diagram of an exactly empty cell.
+        # "max_capacity" (default): only the class with the shortest time gap, so the
+        #   receiving flow of an empty cell is the largest capacity of any composition
+        #   and never restricts the inflow below the capacity of the arriving vehicles
+        #   (revised manuscript, Section III-A).
+        # "reference": the reference composition (``VehicleClass.reference_share`` or
+        #   ``reference_class_share_by_cell``), as in version 1.1.
+        # The reference composition is still used as the fallback composition of
+        # movements without vehicles in the saturation controller, which does not
+        # affect any flow.
+        if empty_cell_composition == "max_capacity":
+            gaps = np.array([vc.time_gap_s for vc in self.vehicle_classes], dtype=float)
+            fastest = np.zeros(self.n_classes, dtype=float)
+            fastest[int(np.argmin(gaps))] = 1.0
+            self.empty_cell_class_share_by_cell = np.tile(fastest[None, :], (self.net.n_cells, 1))
+        else:
+            self.empty_cell_class_share_by_cell = self.reference_class_share_by_cell
 
         self.time_gap_s = np.array(
             [vc.time_gap_s for vc in self.vehicle_classes], dtype=float
@@ -267,7 +289,7 @@ class CTMSimulator:
         shares = np.zeros_like(x_class)
         nonzero = total > 1e-12
         shares[nonzero] = x_class[nonzero] / total[nonzero, None]
-        shares[~nonzero] = self.reference_class_share_by_cell[~nonzero]
+        shares[~nonzero] = self.empty_cell_class_share_by_cell[~nonzero]
         return shares
 
     def effective_parameters(self, x: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:

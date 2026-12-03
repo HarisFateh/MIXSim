@@ -9,3 +9,5 @@ dist/
 outputs/
 .DS_Store
 validation_outputs/
+
+revision/out/
