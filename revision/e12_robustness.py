@@ -59,7 +59,8 @@ def make_corridor(share, controller):
         sig = DemandProportionalFixedTimeController(
             cycle_s=60.0, phase_green_by_id=C.demand_proportional_phase_greens(net, demand, cycle_s=60.0, min_green_s=10.0))
     else:
-        sig = CyclicMaxPressureController(cycle_s=60.0, eta=R.MP_ETA, lost_time_s=0.0, use_class_weights=True)
+        sig = CyclicMaxPressureController(cycle_s=60.0, eta=R.MP_ETA, lost_time_s=0.0, use_class_weights=True,
+                                          min_green_s=R.MP_MIN_GREEN)
     return CTMSimulator(net, R.classes(share, 0.9, 3.0, 5.0), demand, IntervalRoutingController(demand, update_interval_s=30.0),
                         signal_controller=sig, saturation_controller=MovementCompositionSaturationController(),
                         dt=5.0, capture_routing_history=False)

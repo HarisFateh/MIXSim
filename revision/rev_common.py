@@ -39,6 +39,7 @@ REALISTIC = dict(tau_hdv=1.3, tau_cav=0.9, L=7.0, vf=13.89, dx=100.0, dt=5.0)
 
 _CFG = {"dx": 100.0, "vf": 8.33, "L": 5.0}
 MP_ETA = 0.02  # softmax parameter of the cyclic Max Pressure [1/veh], fixed for all experiments
+MP_MIN_GREEN = 10.0  # minimum green of the cyclic Max Pressure [s], same as DPFT
 
 
 def _add_link(net, from_node, to_node, *, length_m=400.0, n_cells=4):
@@ -108,7 +109,7 @@ def make_grid(cav_share, *, tau_cav=0.9, tau_hdv=3.0, L=5.0, vf=8.33, dx=100.0, 
     elif controller == "mp":
         # cyclic-phase Max Pressure (Le et al., 2015); same cycle C and lost time as FT/DPFT
         w = {"fixed": [3.0 / 0.9, 1.0], "tau": None, "none": None}[mp_weights]
-        sig = CyclicMaxPressureController(cycle_s=cycle_s, eta=MP_ETA, lost_time_s=lost,
+        sig = CyclicMaxPressureController(cycle_s=cycle_s, eta=MP_ETA, lost_time_s=lost, min_green_s=MP_MIN_GREEN,
                                           use_class_weights=(mp_weights != "none"), class_weights=w)
     else:
         raise ValueError(controller)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 — minimum green for cyclic Max Pressure (IEEE Access final version)
+
+- `CyclicMaxPressureController` takes an optional `min_green_s` (default `0`, no constraint): a phase whose softmax green would be shorter receives the minimum green, and the other phases share the remaining green time in proportion to their softmax shares;
+- the revision scripts use `min_green_s = 10` s (`rev_common.MP_MIN_GREEN`), the same minimum green as the demand-proportional fixed-time controller, as in the final paper; the constraint is active only with 5 s lost time and a 120 s cycle and on the corridor at 0% CAV, where TTS changes by less than 0.1%, and all other results are unchanged;
+- added `revision/e19_mp_min_green.py` (results with and without the minimum green) and `revision/e20_log_mp_greens.py` (shortest MP green of every run of a revision script);
+- added a test for the minimum green.
+
 ## 1.2.0 — IEEE Access revision
 
 - added `CyclicMaxPressureController`, a cyclic-phase Max Pressure controller (Le et al., 2015) with the same cycle, phase order, and lost time as the fixed-time controllers; this is the Max Pressure controller of the revised paper;
