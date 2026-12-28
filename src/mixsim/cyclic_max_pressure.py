@@ -14,7 +14,11 @@ flow has been observed).  The green time of phase ``s`` is
     g_s = (C - L^c) exp(eta w_s) / sum_s' exp(eta w_s'),
 
 with ``L^c`` the total lost time per cycle (number of phases times the lost time
-per phase change).  Phases are served in a fixed order, each followed by its
+per phase change).  An optional minimum green ``g_min`` can be imposed: every
+phase whose green would be shorter than ``g_min`` receives ``g_min``, and the
+other phases share the remaining green time in proportion to their softmax
+shares (repeated until no green is below ``g_min``).  When no green computed by
+the softmax is shorter than ``g_min``, the constraint has no effect.  Phases are served in a fixed order, each followed by its
 lost time, so the controller has the same cycle, phase order, and lost time as
 the fixed-time controllers.  Class weights are ``beta_m = tau_m / tau_ref``; with
 ``tau_ref`` equal to the nominal CAV time gap, the weight acts as a passenger car
@@ -48,6 +52,10 @@ class CyclicMaxPressureController(SignalController):
         Explicit class weights; if ``None``, ``tau_m / tau_ref_s`` is used.
     tau_ref_s:
         Reference time gap for the class weights [s].
+    min_green_s:
+        Minimum green per phase [s]; ``0`` (default) imposes none.  The revised
+        paper uses ``10`` s, the same minimum green as the demand-proportional
+        fixed-time controller.
     """
 
     cycle_s: float = 60.0
@@ -56,6 +64,7 @@ class CyclicMaxPressureController(SignalController):
     use_class_weights: bool = True
     class_weights: list | None = None
     tau_ref_s: float = 0.9
+    min_green_s: float = 0.0
 
     _cycle_start: float = field(default=-np.inf)
     _plan: dict = field(default_factory=dict)
@@ -102,6 +111,27 @@ class CyclicMaxPressureController(SignalController):
             score += self._link_count(net, x_class, link, w) - downstream
         return score
 
+    def split_green(self, available: float, shares: np.ndarray) -> np.ndarray:
+        """Green durations from the softmax shares with the minimum green."""
+        shares = np.asarray(shares, dtype=float)
+        greens = available * shares
+        gmin = float(self.min_green_s)
+        if gmin <= 0.0:
+            return greens
+        if available < len(shares) * gmin - 1e-9:
+            raise ValueError("cycle_s minus lost time is shorter than the minimum greens")
+        fixed = np.zeros(len(shares), dtype=bool)
+        while True:
+            low = (greens < gmin - 1e-9) & ~fixed
+            if not low.any():
+                return greens
+            fixed |= low
+            greens[fixed] = gmin
+            free = ~fixed
+            if free.any():
+                rest = available - gmin * fixed.sum()
+                greens[free] = rest * shares[free] / shares[free].sum()
+
     # ---------------------------------------------------------------- interface
     def update(self, net, time_s, *, state=None, simulator=None):
         if simulator is None or state is None:
@@ -127,13 +157,13 @@ class CyclicMaxPressureController(SignalController):
             available = self.cycle_s - len(phases) * self.lost_time_s
             if available <= 0:
                 raise ValueError("cycle_s must exceed the total lost time per cycle")
+            greens = self.split_green(available, shares)
             plan, t = [], 0.0
-            for p, share in zip(phases, shares):
-                g = available * share
-                plan.append((int(p), t, t + g))
-                t += g + self.lost_time_s
+            for p, g in zip(phases, greens):
+                plan.append((int(p), t, t + float(g)))
+                t += float(g) + self.lost_time_s
             self._plan[node] = plan
-            self.greens_log.append((time_s, node, [round(available * s, 2) for s in shares]))
+            self.greens_log.append((time_s, node, [round(float(g), 2) for g in greens]))
 
     def movement_green_duration(self, net, movement_index, time_s, dt):
         node = int(net.movement_node_id[movement_index])

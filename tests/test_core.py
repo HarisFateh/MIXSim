@@ -125,6 +125,23 @@ def test_cyclic_max_pressure_greens_fill_cycle():
     assert ctl.greens_log[-1][2][0] > ctl.greens_log[-1][2][1]
 
 
+def test_cyclic_max_pressure_min_green():
+    from mixsim import CyclicMaxPressureController
+    ctl = CyclicMaxPressureController(cycle_s=120.0, lost_time_s=5.0, min_green_s=10.0)
+    shares = np.array([0.97, 0.03])
+    g = ctl.split_green(110.0, shares)
+    assert np.isclose(g.sum(), 110.0) and np.isclose(g.min(), 10.0) and np.isclose(g[0], 100.0)
+    # inactive constraint: identical to the unconstrained softmax split
+    shares = np.array([0.4, 0.35, 0.25])
+    assert np.allclose(ctl.split_green(100.0, shares), 100.0 * shares)
+    assert np.allclose(CyclicMaxPressureController().split_green(100.0, np.array([0.99, 0.01])), [99.0, 1.0])
+    # several phases below the minimum
+    g = ctl.split_green(100.0, np.array([0.91, 0.05, 0.04]))
+    assert np.allclose(g, [80.0, 10.0, 10.0])
+    with pytest.raises(ValueError):
+        ctl.split_green(25.0, np.array([0.5, 0.5, 0.0]))
+
+
 def test_demand_units_and_conservative_small_run():
     from mixsim import CTMSimulator, Demand, FixedSignalController, MovementCompositionSaturationController, VehicleClass, build_single_intersection
     net = build_single_intersection()

@@ -19,7 +19,7 @@ from mixsim import CyclicMaxPressureController
 def _cyclic_mp(*, lost_time_s=0.0, use_class_weights=True, class_weights=None, **_ignored):
     """Max Pressure of the manuscript = cyclic-phase Max Pressure (Le et al., 2015),
     cycle 60 s as FT and DPFT; service rates equal (capacity weighting not used)."""
-    return CyclicMaxPressureController(cycle_s=60.0, eta=R.MP_ETA, lost_time_s=lost_time_s,
+    return CyclicMaxPressureController(cycle_s=60.0, eta=R.MP_ETA, lost_time_s=lost_time_s, min_green_s=R.MP_MIN_GREEN,
                                        use_class_weights=use_class_weights, class_weights=class_weights)
 
 
