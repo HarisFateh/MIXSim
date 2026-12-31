@@ -194,3 +194,83 @@ def build_grid_4x4(*, include_turn_movements: bool = True) -> Network:
         if phase_movements["vertical"]:
             net.add_phase(node_id, f"{node_name}_vertical", phase_movements["vertical"], green=30.0, yellow=0.0, all_red=0.0)
     return net
+
+
+def build_ring_radial_city(
+    *,
+    n_radials: int = 6,
+    r_center_m: float = 400.0,
+    r_inner_ring_m: float = 1200.0,
+    r_outer_ring_m: float = 2200.0,
+    r_boundary_m: float = 3000.0,
+    cell_length_m: float = 100.0,
+) -> Network:
+    """Ring-radial city network inspired by coastal capitals such as Helsinki.
+
+    ``n_radials`` arterials fan out from a coastal centre over a half circle
+    (west, through north, to east; the sea lies to the south).  They are
+    crossed by an inner ring and an outer ring, whose 2 * ``n_radials``
+    crossings are signalized.  Every arterial ends at a centre terminal
+    (origin ``OC{k}`` and destination ``DC{k}``) and at a city-boundary
+    terminal (origin ``OB{k}`` and destination ``DB{k}``).  All roads are
+    two-way.  Each signalized node has one phase for the arterial approaches
+    and one for the ring approaches, and every approach may turn to every
+    outgoing link except the U-turn.  This network is used for the
+    demonstrations on the MIXSim website and is not part of the manuscript.
+    """
+    import math
+
+    net = Network()
+    angles = [math.pi * (1.0 - k / (n_radials - 1)) for k in range(n_radials)]
+
+    def pt(r: float, a: float, offset: float = 0.0) -> tuple[float, float]:
+        # small perpendicular offset separates paired terminals
+        return (r * math.cos(a) - offset * math.sin(a), r * math.sin(a) + offset * math.cos(a))
+
+    for k, a in enumerate(angles):
+        net.add_node(NodeType.ORIGIN, *pt(r_center_m, a, -60.0), f"OC{k}")
+        net.add_node(NodeType.DESTINATION, *pt(r_center_m, a, 60.0), f"DC{k}")
+        net.add_node(NodeType.SIGNALIZED, *pt(r_inner_ring_m, a), f"A{k}")
+        net.add_node(NodeType.SIGNALIZED, *pt(r_outer_ring_m, a), f"B{k}")
+        net.add_node(NodeType.ORIGIN, *pt(r_boundary_m, a, 60.0), f"OB{k}")
+        net.add_node(NodeType.DESTINATION, *pt(r_boundary_m, a, -60.0), f"DB{k}")
+
+    def link(u: str, v: str):
+        nu, nv = net.nodes[net.node_name_to_id[u]], net.nodes[net.node_name_to_id[v]]
+        length = math.hypot(nu.x - nv.x, nu.y - nv.y)
+        n = max(1, int(round(length / cell_length_m)))
+        return net.add_link(u, v, length_m=n * cell_length_m, n_cells=n,
+                            free_flow_speed_mps=DEFAULT_VF_MPS, wave_speed_mps=DEFAULT_W_MPS,
+                            jam_density_vpm=DEFAULT_JAM_VPM, capacity_vps=DEFAULT_CAP_VPS)
+
+    for k in range(n_radials):
+        link(f"OB{k}", f"B{k}"); link(f"B{k}", f"DB{k}")
+        link(f"B{k}", f"A{k}"); link(f"A{k}", f"B{k}")
+        link(f"A{k}", f"DC{k}"); link(f"OC{k}", f"A{k}")
+    for ring in ("A", "B"):
+        for k in range(n_radials - 1):
+            link(f"{ring}{k}", f"{ring}{k + 1}"); link(f"{ring}{k + 1}", f"{ring}{k}")
+
+    for k in range(n_radials):
+        for ring in ("A", "B"):
+            name = f"{ring}{k}"
+            node_id = net.node_name_to_id[name]
+            incoming = [lid for lid, l in net.links.items() if l.to_node == node_id]
+            outgoing = [lid for lid, l in net.links.items() if l.from_node == node_id]
+            groups = {"arterial": [], "ring": []}
+            for fl in incoming:
+                src = net.nodes[net.links[fl].from_node].node_name
+                on_ring = src[0] == ring and src[1:].isdigit()
+                for tl in outgoing:
+                    if net.links[tl].to_node == net.links[fl].from_node:
+                        continue  # no U-turns
+                    dst = net.nodes[net.links[tl].to_node].node_name
+                    straight = (dst[0] == ring and dst[1:].isdigit()) == on_ring
+                    mv = net.add_movement(f"L{fl}_to_L{tl}", node_id, fl, tl,
+                                          TurnType.STRAIGHT if straight else TurnType.RIGHT,
+                                          saturation_vps=0.65)
+                    groups["ring" if on_ring else "arterial"].append(mv.movement_id)
+            for g, mvs in groups.items():
+                if mvs:
+                    net.add_phase(node_id, f"{name}_{g}", mvs, green=30.0, yellow=0.0, all_red=0.0)
+    return net

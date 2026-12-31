@@ -163,3 +163,18 @@ def test_demand_units_and_conservative_small_run():
     hist = sim.run(24)
     assert len(hist.time_s) >= 24
     assert max(abs(x) for x in hist.residual) < 1e-8
+
+
+def test_ring_radial_city_network_and_short_run():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+    from mixsim.scenarios import build_ring_radial_city
+    from ring_radial_city import build_city_simulation
+
+    net = build_ring_radial_city()
+    assert len(net.links) == 56
+    assert sum(len(n.phases) for n in net.nodes.values()) == 24
+    sim = build_city_simulation(0.5, "mp")
+    sim.run(60)
+    assert float(sim.x.sum()) > 0.0

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use MIXSim, please cite the associated manuscript and this software release."
+message: "If you use MIXSim, please cite the IEEE Access article below."
 type: software
 title: "MIXSim: A Multiclass First Order Traffic Flow Model for Mixed Autonomy in Urban Networks"
 authors:
@@ -7,7 +7,19 @@ authors:
     given-names: Muhammad
   - family-names: Roncoli
     given-names: Claudio
-version: 1.2.1
+version: 1.3.0
 date-released: 2026-10-14
 license: MIT
 repository-code: "https://github.com/HarisFateh/MIXSim"
+url: "https://harisfateh.github.io/MIXSim/"
+preferred-citation:
+  type: article
+  title: "MIXSim: A multiclass first order traffic model with composition-dependent dynamics for mixed-autonomy urban networks"
+  authors:
+    - family-names: Haris
+      given-names: Muhammad
+    - family-names: Roncoli
+      given-names: Claudio
+  journal: "IEEE Access"
+  year: 2026
+  url: "https://ieeexplore.ieee.org/document/11870583"

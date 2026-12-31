@@ -53,4 +53,4 @@ __all__ = [
     "build_grid_4x4",
 ]
 
-__version__ = "1.2.1"
+__version__ = "1.3.0"

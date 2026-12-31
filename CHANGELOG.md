@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — website, logo, ring-radial city
+
+- project website in `docs/` (GitHub Pages): interactive cell-by-cell replays of the 4x4 grid, the corridor, and a new ring-radial city network for three signal controllers and five CAV shares, an interactive composition-dependent fundamental diagram, results, and citation, in English and Finnish;
+- new MIXSim logo, favicon, and README banner (`docs/assets/`);
+- `mixsim.scenarios.build_ring_radial_city` and `examples/ring_radial_city.py`, a Helsinki-inspired ring-radial network with 12 signalized intersections (not part of the manuscript);
+- `tools/build_website_data.py` regenerates the website replays;
+- README and `CITATION.cff` point to the IEEE Access article.
+
 ## 1.2.1 — minimum green for cyclic Max Pressure (IEEE Access final version)
 
 - `CyclicMaxPressureController` takes an optional `min_green_s` (default `0`, no constraint): a phase whose softmax green would be shorter receives the minimum green, and the other phases share the remaining green time in proportion to their softmax shares;
