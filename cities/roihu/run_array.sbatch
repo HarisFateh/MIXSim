@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=mixsim-cities
-#SBATCH --account=project_2023148
+#SBATCH --account=project_2023069
 #SBATCH --partition=small
 #SBATCH --time=02:00:00
 #SBATCH --ntasks=1

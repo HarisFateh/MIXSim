@@ -92,7 +92,7 @@ squeue --me                             # follow progress
 bash cities/roihu/collect.sh            # when done: tables, figures, zip to /users/harism/
 ```
 
-The project (`--account=project_2023148`) and the time limit are set at the top
+The project (`--account=project_2023069`, MIXSim) and the time limit are set at the top
 of `run_array.sbatch`. A finished run is never repeated, so an interrupted array
 can be resubmitted as it is, and `check_missing.py` prints the indices of runs
 that are still missing.
