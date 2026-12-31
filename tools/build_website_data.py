@@ -4,10 +4,12 @@
 For each network (4x4 grid and two-intersection corridor of the paper, and the
 ring-radial city of examples/ring_radial_city.py), each signal controller
 (FT, DPFT, MP) and each CAV share (0, 25, 50, 75, 100 %), the cell densities and
-CAV shares are stored once per minute, together with the network time series
+CAV shares are stored once per minute (plus the three spatially heterogeneous
+grid cases of Section VI-F of the paper and their homogeneous counterparts), together with the network time series
 and the performance measures.  Usage:
 
     python tools/build_website_data.py [--processes N]
+    python tools/build_website_data.py --networks grid_het   # Section VI-F cases only
 """
 from __future__ import annotations
 
@@ -29,9 +31,23 @@ SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
 CONTROLLERS = ("ft", "dpft", "mp")
 NETWORKS = ("grid", "corridor", "city")
 FRAME_S = 60.0
+# Spatially heterogeneous composition on the grid (paper, Section VI-F): case -> network CAV share
+HET_CASES = {"wn": 0.463, "direct": 4640 / 8640, "route": 4000 / 8640}
 
 
-def make(network, share, controller):
+def het_share(case):
+    if case == "wn":
+        return lambda o, k: 0.926 if o in (1, 11, 21, 31) else 0.0
+    if case == "direct":
+        return lambda o, k: 1.0 if k == "direct" else 0.0
+    return lambda o, k: 1.0 if k == "route" else 0.0
+
+
+def make(network, share, controller, case=None):
+    if case is not None:
+        import rev_common as R
+        import e11_heterogeneous_composition as E11
+        return R.make_grid(share, controller=controller, mp_weights="tau", demand_fn=E11.hetero_demand(het_share(case)))
     if network == "city":
         from ring_radial_city import build_city_simulation
         return build_city_simulation(share, controller)
@@ -58,8 +74,8 @@ def geometry(sim):
 
 def run(job):
     from studies.common import run_and_measure
-    network, share, controller = job
-    sim = make(network, share, controller)
+    network, share, controller, case, hom = (tuple(job) + (None, False))[:5]
+    sim = make(network, share, controller, None if hom else case)
     m, ts, hist = run_and_measure(sim, max_clearance_s=4 * 3600.0)
     stride = int(round(FRAME_S / sim.dt))
     t = np.asarray(hist.time_s)
@@ -77,7 +93,7 @@ def run(job):
     total = (ts["physical_vehicles"].astype(float) + ts["virtual_queue"].astype(float)).to_numpy()
     tsec = ts["time_s"].astype(float).to_numpy()
     sel = [i for i in range(len(tsec)) if i % stride == 0]
-    rec = dict(network=network, share=share, controller=controller,
+    rec = dict(network=network, share=share, controller=controller, case=case, hom=hom,
                TTS=round(m.tts_veh_h, 2), PA=round(m.pa_veh, 1), CT=round(m.clearance_time_min, 2), cleared=m.cleared,
                frame_s=FRAME_S, n_frames=len(keep),
                density=base64.b64encode(np.stack(dens).tobytes()).decode(),
@@ -92,18 +108,23 @@ def main():
     ap.add_argument("--processes", type=int, default=None)
     ap.add_argument("--networks", nargs="*", default=list(NETWORKS))
     a = ap.parse_args()
-    jobs = [(n, s, c) for n in a.networks for c in CONTROLLERS for s in SHARES]
+    jobs = [(n, s, c) for n in a.networks for c in CONTROLLERS for s in SHARES if n != "grid_het"]
+    if "grid_het" in a.networks:
+        jobs = [("grid", sh, c, case, hom) for case, sh in HET_CASES.items() for c in CONTROLLERS for hom in (False, True)]
     OUT.mkdir(parents=True, exist_ok=True)
     meta_path = OUT / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"networks": {}}
     with Pool(a.processes, maxtasksperchild=1) as pool:
         for network, geom, rec in pool.imap_unordered(run, jobs):
             (OUT / network).mkdir(exist_ok=True)
-            name = f"{rec['controller']}_{int(round(rec['share'] * 100))}.json"
+            if rec["case"]:
+                name = f"{rec['controller']}_{rec['case']}{'-hom' if rec['hom'] else ''}.json"
+            else:
+                name = f"{rec['controller']}_{int(round(rec['share'] * 100))}.json"
             (OUT / network / name).write_text(json.dumps(rec, separators=(",", ":")))
             entry = meta["networks"].setdefault(network, {"geometry": geom, "runs": {}})
             entry["geometry"] = geom
-            entry["runs"][name[:-5]] = {k: rec[k] for k in ("TTS", "PA", "CT", "cleared")}
+            entry["runs"][name[:-5]] = {k: rec[k] for k in ("TTS", "PA", "CT", "cleared", "share")}
             print(network, name, rec["TTS"], rec["n_frames"], flush=True)
             meta_path.write_text(json.dumps(meta, separators=(",", ":")))
 

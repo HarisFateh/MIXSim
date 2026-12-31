@@ -1,35 +1,24 @@
-<p align="center">
-  <a href="https://harisfateh.github.io/MIXSim/"><img src="docs/assets/banner.svg" alt="MIXSim" width="620"></a>
-</p>
+<a href="https://harisfateh.github.io/MIXSim/"><img src="docs/assets/banner.svg" alt="MIXSim" width="560"></a>
 
-<p align="center">
-  <a href="https://ieeexplore.ieee.org/document/11870583"><img src="https://img.shields.io/badge/IEEE%20Access-2026-00629B.svg" alt="IEEE Access 2026"></a>
-  <a href="https://harisfateh.github.io/MIXSim/"><img src="https://img.shields.io/badge/website-interactive%20replays-2F80ED.svg" alt="Website"></a>
-  <a href="https://github.com/HarisFateh/MIXSim/actions/workflows/ci.yml"><img src="https://github.com/HarisFateh/MIXSim/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"></a>
-</p>
+[![IEEE Access](https://img.shields.io/badge/IEEE%20Access-10.1109%2FACCESS.2026.3769548-00629B.svg)](https://doi.org/10.1109/ACCESS.2026.3769548)
+[![Project page](https://img.shields.io/badge/project%20page-live%20replays-2F80ED.svg)](https://harisfateh.github.io/MIXSim/)
+[![CI](https://github.com/HarisFateh/MIXSim/actions/workflows/ci.yml/badge.svg)](https://github.com/HarisFateh/MIXSim/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<p align="center">
-  <a href="https://harisfateh.github.io/MIXSim/"><b>Website</b></a> ·
-  <a href="https://ieeexplore.ieee.org/document/11870583"><b>Paper (IEEE Access)</b></a> ·
-  <a href="docs/two_intersection_tutorial.md"><b>Tutorial</b></a> ·
-  <a href="docs/reproduce_manuscript.md"><b>Reproduce the paper</b></a> ·
-  <a href="#citation"><b>Cite</b></a>
-</p>
+**[Project page and live replays](https://harisfateh.github.io/MIXSim/)** · **[Paper (IEEE Access)](https://doi.org/10.1109/ACCESS.2026.3769548)** · **[Tutorial](docs/two_intersection_tutorial.md)** · **[Reproduce the paper](docs/reproduce_manuscript.md)** · **[Cite](#citation)**
 
 MIXSim is a **multiclass first order macroscopic traffic simulation framework** for mixed-autonomy signalized urban networks. Human-driven vehicles (HDVs) and Connected and Automated Vehicles (CAVs) are represented as separate classes within origin-destination commodities. The local class composition sets both the triangular fundamental diagram of every cell and the saturation flow of every signalized movement, coupled with routing and signal control (fixed time, demand-proportional fixed time, and cyclic Max Pressure).
 
 The model and its numerical experiments are published in **IEEE Access**:
 
-> M. Haris and C. Roncoli, "MIXSim: A multiclass first order traffic model with composition-dependent dynamics for mixed-autonomy urban networks," *IEEE Access*, 2026. [IEEE Xplore](https://ieeexplore.ieee.org/document/11870583)
+> M. Haris and C. Roncoli, "MIXSim: A multiclass first order traffic model with composition-dependent dynamics for mixed-autonomy urban networks," *IEEE Access*, 2026. doi: [10.1109/ACCESS.2026.3769548](https://doi.org/10.1109/ACCESS.2026.3769548)
 
-<p align="center">
-  <a href="https://harisfateh.github.io/MIXSim/#explore"><img src="docs/assets/preview.png" alt="Interactive replay on the MIXSim website" width="820"></a>
-  <br><sub>Cell-by-cell replay of the ring-radial city network on the <a href="https://harisfateh.github.io/MIXSim/#explore">MIXSim website</a> (fixed-time control, 50% CAV).</sub>
-</p>
+<a href="https://harisfateh.github.io/MIXSim/#explore"><img src="docs/assets/preview.png" alt="Interactive replay on the MIXSim project page" width="820"></a>
 
-This repository contains the simulation core, reproducible manuscript studies, interactive HTML visualization examples, automated tests, documentation, validated reference results, and the source of the project website.
+<sub>Cell-by-cell replay of the ring-radial city network on the <a href="https://harisfateh.github.io/MIXSim/#explore">project page</a> (fixed-time control, 50% CAV).</sub>
+
+This repository contains the simulation core, reproducible manuscript studies, interactive HTML visualization examples, automated tests, documentation, validated reference results, and the source of the project page.
 
 ## Installation
 
@@ -96,11 +85,11 @@ See [docs/html_visualizations.md](docs/html_visualizations.md) for options and f
 python examples/ring_radial_city.py --cav-share 0.5 --controller mp
 ```
 
-A Helsinki-inspired network with six arterials, an inner and an outer ring, and 12 signalized intersections (`mixsim.scenarios.build_ring_radial_city`). It is used for the city replays on the website and is not part of the manuscript.
+A Helsinki-inspired network with six arterials, an inner and an outer ring, and 12 signalized intersections (`mixsim.scenarios.build_ring_radial_city`). It is used for the city replays on the project page and is not part of the manuscript.
 
-## Website
+## Project page
 
-The website in `docs/` is a static page (`docs/index.html`) with replays generated by MIXSim. To regenerate the replay data and preview the site locally:
+The project page in `docs/` is a static page (`docs/index.html`) with replays generated by MIXSim. To regenerate the replay data and preview the site locally:
 
 ```bash
 python tools/build_website_data.py
@@ -170,7 +159,7 @@ examples/            tutorials and interactive HTML visualization examples
 studies/             reproducible manuscript studies and figure scripts
 tests/               automated unit and regression tests
 tools/               reference-result validation utilities
-docs/                website (index.html, data/, assets/), tutorials, model mapping, and reproduction notes
+docs/                project page (index.html, data/, assets/), tutorials, model mapping, and reproduction notes
 reference_results/   validated manuscript table values
 ```
 
@@ -182,7 +171,7 @@ If you use MIXSim in your research, please cite the IEEE Access article:
 
 **Muhammad Haris and Claudio Roncoli,**
 *MIXSim: A multiclass first order traffic model with composition-dependent dynamics for mixed-autonomy urban networks,*
-IEEE Access, 2026. [IEEE Xplore](https://ieeexplore.ieee.org/document/11870583)
+IEEE Access, 2026. doi: [10.1109/ACCESS.2026.3769548](https://doi.org/10.1109/ACCESS.2026.3769548)
 
 ```bibtex
 @article{haris2026mixsim,
@@ -190,7 +179,7 @@ IEEE Access, 2026. [IEEE Xplore](https://ieeexplore.ieee.org/document/11870583)
   title   = {{MIXSim}: A multiclass first order traffic model with composition-dependent dynamics for mixed-autonomy urban networks},
   journal = {IEEE Access},
   year    = {2026},
-  url     = {https://ieeexplore.ieee.org/document/11870583}
+  doi     = {10.1109/ACCESS.2026.3769548}
 }
 ```
 

@@ -68,6 +68,7 @@ h2{font-size:34px;letter-spacing:-.8px;color:var(--navy);margin:0 0 12px}
 .ctrl label{display:flex;justify-content:space-between;font-weight:600;font-size:14px;margin-bottom:6px}
 .ctrl label span{color:var(--blue);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--navy)}
+input[type=range]:disabled{opacity:.35}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
 .stat{background:var(--lake);border-radius:12px;padding:12px 14px}
 .stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
@@ -95,7 +96,11 @@ input[type=range]{width:100%;accent-color:var(--navy)}
 .kpi{background:var(--lake);border-radius:10px;padding:8px 10px}
 .kpi .k{font-size:11px;color:var(--muted)} .kpi .v{font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--muted)}
-.overlay{position:absolute;right:24px;top:70px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.85);padding:4px 10px;border-radius:8px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;font:500 14px var(--font);color:var(--ink);cursor:pointer}
+.opts button.on{border-color:var(--navy);background:var(--lake);color:var(--navy);font-weight:600}
+.delta{font-size:12px;font-weight:700;margin-left:4px}
+.overlay{font-size:13px;color:var(--muted);padding:0 4px 4px}
 /* results */
 .charts{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 @media(max-width:980px){.charts{grid-template-columns:1fr}}
@@ -152,7 +157,7 @@ footer img{height:30px}
       <h1 data-i18n-html="h1">Mixed traffic,<br><em>one network model.</em></h1>
       <p class="lead" data-i18n="lead">MIXSim is a multiclass first order traffic model for signalized urban networks shared by human-driven vehicles (HDVs) and connected and automated vehicles (CAVs). The local vehicle mix sets the capacity of every road cell and the discharge of every signalized movement.</p>
       <div class="cta">
-        <a class="btn primary" href="https://ieeexplore.ieee.org/document/11870583" data-i18n="cta_paper">Read the paper</a>
+        <a class="btn primary" href="https://doi.org/10.1109/ACCESS.2026.3769548" data-i18n="cta_paper">Read the paper</a>
         <a class="btn ghost" href="#explore" data-i18n="cta_explore">Explore the simulations</a>
         <a class="btn ghost" href="https://github.com/HarisFateh/MIXSim" data-i18n="cta_code">Get the code</a>
       </div>
@@ -222,8 +227,8 @@ footer img{height:30px}
             <button data-v="cav" data-i18n="mode_cav">CAV share</button>
           </div>
         </div>
-        <canvas id="exCanvas"></canvas>
         <div class="overlay" id="exOverlay"></div>
+        <canvas id="exCanvas"></canvas>
         <div class="legend" id="legend"></div>
         <div class="player">
           <button id="play" aria-label="Play"><svg id="playIcon" width="16" height="16" viewBox="0 0 16 16" fill="#fff"><path d="M4 2l10 6-10 6z"/></svg></button>
@@ -244,6 +249,16 @@ footer img{height:30px}
           <input id="share" type="range" min="0" max="100" step="25" value="50">
           <div style="display:flex;justify-content:space-between" class="note"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
         </div>
+        <div class="row" id="mixRow" style="display:none">
+          <h4 data-i18n="p_mix">CAV mix over OD pairs</h4>
+          <div class="opts" id="mixOpts">
+            <button data-v="uniform" class="on" data-i18n="mx_uni">Same share on every OD pair</button>
+            <button data-v="wn" data-i18n="mx_wn">CAVs enter from west and north</button>
+            <button data-v="direct" data-i18n="mx_dir">CAVs on the direct OD pairs</button>
+            <button data-v="route" data-i18n="mx_rou">CAVs on the routing OD pairs</button>
+          </div>
+          <p class="note" id="mixNote" style="margin:8px 0 0"></p>
+        </div>
         <div class="row">
           <h4 data-i18n="p_perf">Performance</h4>
           <div class="kpis">
@@ -255,7 +270,7 @@ footer img{height:30px}
         <div class="row" style="margin-bottom:0">
           <h4 data-i18n="p_sys">Vehicles in the system</h4>
           <svg id="sysSvg" viewBox="0 0 300 150" width="100%"></svg>
-          <p class="note" data-i18n="p_sys_n">Physical network plus origin queues. The dashed line is all-HDV traffic under the same controller.</p>
+          <p class="note" id="sysNote"></p>
         </div>
       </div>
     </div>
@@ -321,8 +336,9 @@ history = sim.run(n_steps=720)</pre>
         <span class="journal">IEEE Access · 2026</span>
         <h3>MIXSim: A multiclass first order traffic model with composition-dependent dynamics for mixed-autonomy urban networks</h3>
         <p style="margin:0 0 6px"><b>Muhammad Haris</b> and <b>Claudio Roncoli</b></p>
-        <p class="note" style="margin:0 0 18px" data-i18n="pa_aff">Aalto University, Finland · KU Leuven, Belgium</p>
-        <a class="btn primary" href="https://ieeexplore.ieee.org/document/11870583" data-i18n="pa_read">Read on IEEE Xplore</a>
+        <p class="note" style="margin:0 0 6px" data-i18n="pa_aff">Aalto University, Finland · KU Leuven, Belgium</p>
+        <p class="note" style="margin:0 0 18px">doi: <a href="https://doi.org/10.1109/ACCESS.2026.3769548">10.1109/ACCESS.2026.3769548</a></p>
+        <a class="btn primary" href="https://doi.org/10.1109/ACCESS.2026.3769548" data-i18n="pa_read">Read on IEEE Xplore</a>
         <p class="note" style="margin-top:22px" data-i18n="pa_fund">This work was partly supported by the Research Council of Finland through grant ALCOSTO (349327).</p>
       </div>
       <div>
@@ -333,7 +349,7 @@ history = sim.run(n_steps=720)</pre>
              for mixed-autonomy urban networks},
   journal = {IEEE Access},
   year    = {2026},
-  url     = {https://ieeexplore.ieee.org/document/11870583}
+  doi     = {10.1109/ACCESS.2026.3769548}
 }</pre>
       </div>
     </div>
@@ -388,7 +404,9 @@ const FI = {
   d3_h:"Yhtälöistä koodiin", d3_p:"Missä kukin mallin yhtälö on lähdekoodissa.",
   pa_h:"Julkaisu", pa_aff:"Aalto-yliopisto, Suomi · KU Leuven, Belgia", pa_read:"Lue IEEE Xploressa",
   pa_fund:"Työtä on osittain rahoittanut Suomen Akatemia (ALCOSTO, 349327).",
-  copy:"Kopioi", ft_1:"Avoin lähdekoodi MIT-lisenssillä."
+  copy:"Kopioi", ft_1:"Avoin lähdekoodi MIT-lisenssillä.",
+  p_mix:"CAV-jakauma OD-pareittain", mx_uni:"Sama osuus kaikilla OD-pareilla", mx_wn:"CAV:t tulevat lännestä ja pohjoisesta",
+  mx_dir:"CAV:t suorilla OD-pareilla", mx_rou:"CAV:t reititettävillä OD-pareilla"
 };
 const EN = {};
 document.querySelectorAll("[data-i18n],[data-i18n-html]").forEach(el => {
@@ -406,7 +424,7 @@ function setLang(l) {
   document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
   try { localStorage.setItem("mixsim-lang", l); } catch (e) {}
   const u = new URL(location.href); u.searchParams.set("lang", l); history.replaceState(null, "", u);
-  updateCtlNote(); drawFD(); drawCharts(); renderExplorer(); drawSys(); updateOverlay();
+  updateCtlNote(); drawFD(); drawCharts(); renderExplorer(); drawSys(); updateOverlay(); if (EX.run) updateMixNote();
 }
 document.querySelectorAll(".lang button").forEach(b => b.onclick = () => setLang(b.dataset.lang));
 
@@ -432,8 +450,9 @@ const rgb = a => `rgb(${a[0]},${a[1]},${a[2]})`;
 const CACHE = {};
 let META = null;
 async function loadMeta() { META = await (await fetch("data/meta.json")).json(); }
-async function loadRun(net, ctl, share) {
-  const key = `${net}/${ctl}_${share}`;
+async function loadRun(net, ctl, share) { return loadFile(net, `${ctl}_${share}`); }
+async function loadFile(net, name) {
+  const key = `${net}/${name}`;
   if (!CACHE[key]) {
     CACHE[key] = fetch(`data/${key}.json`).then(r => r.json()).then(r => {
       const dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -529,7 +548,8 @@ async function startHero() {
 }
 
 /* ---------------- explorer ---------------- */
-const EX = { net: "city", ctl: "mp", share: 50, mode: "density", frame: 0, playing: false, run: null, base: null };
+const EX = { net: "city", ctl: "mp", share: 50, mode: "density", frame: 0, playing: false, run: null, base: null, mix: "uniform" };
+const HET = () => EX.net === "grid" && EX.mix !== "uniform";
 function seg(id, key, cb) {
   document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
     document.querySelectorAll(`#${id} button`).forEach(x => x.classList.remove("on"));
@@ -537,19 +557,32 @@ function seg(id, key, cb) {
   });
 }
 async function loadExplorer() {
-  const [run, base] = await Promise.all([loadRun(EX.net, EX.ctl, EX.share), loadRun(EX.net, EX.ctl, 0)]);
+  document.getElementById("mixRow").style.display = EX.net === "grid" ? "" : "none";
+  const shareEl = document.getElementById("share");
+  let run, base;
+  if (HET()) {
+    [run, base] = await Promise.all([loadFile("grid", `${EX.ctl}_${EX.mix}`), loadFile("grid", `${EX.ctl}_${EX.mix}-hom`)]);
+    shareEl.disabled = true;
+  } else {
+    [run, base] = await Promise.all([loadRun(EX.net, EX.ctl, EX.share), loadRun(EX.net, EX.ctl, 0)]);
+    shareEl.disabled = false;
+  }
   EX.run = run; EX.base = base;
   const t = document.getElementById("time"); t.max = run.n_frames - 1;
   if (EX.frame > run.n_frames - 1) EX.frame = run.n_frames - 1;
   t.value = EX.frame;
-  document.getElementById("kTTS").textContent = run.TTS.toFixed(0);
+  const dl = HET() ? (run.TTS / base.TTS - 1) * 100 : null;
+  document.getElementById("kTTS").innerHTML = run.TTS.toFixed(0) + (dl !== null ? `<span class="delta" style="color:${dl > 0 ? "#C24A2B" : "#2E9E6B"}">${dl > 0 ? "+" : ""}${dl.toFixed(1)}%</span>` : "");
+  updateMixNote();
   document.getElementById("kPA").textContent = run.PA.toFixed(0);
   document.getElementById("kCT").textContent = run.CT.toFixed(1);
   renderExplorer(); drawSys(); updateOverlay();
 }
 function updateOverlay() {
   const names = { city: T("Ring-radial city", "Rengas–sädeverkko"), grid: T("4×4 grid", "4×4-ruudukko"), corridor: T("Corridor", "Käytävä") };
-  document.getElementById("exOverlay").textContent = `${names[EX.net]} · ${EX.ctl.toUpperCase()} · ${EX.share}% CAV`;
+  const sh = HET() && EX.run ? Math.round(EX.run.share * 100) : EX.share;
+  const mixName = { wn: T("CAVs from west and north", "CAV:t lännestä ja pohjoisesta"), direct: T("CAVs on direct ODs", "CAV:t suorilla OD-pareilla"), route: T("CAVs on routing ODs", "CAV:t reititettävillä OD-pareilla") };
+  document.getElementById("exOverlay").textContent = `${names[EX.net]} · ${EX.ctl.toUpperCase()} · ${sh}% CAV` + (HET() ? ` · ${mixName[EX.mix]}` : "");
 }
 function renderExplorer() {
   if (!META || !EX.run) return;
@@ -577,7 +610,7 @@ function drawSys() {
   for (let v = 0; v <= ymax; v += step) grid += `<line x1="${L}" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E6ECF3"/><text x="${L-5}" y="${Y(v)+4}" font-size="10" text-anchor="end" fill="#55657C">${v}</text>`;
   for (let m = 0; m <= xmax; m += 30) grid += `<text x="${X(m)}" y="${H-5}" font-size="10" text-anchor="middle" fill="#55657C">${m}</text>`;
   svg.innerHTML = grid +
-    (b && EX.share !== 0 ? `<path d="${path(b.system)}" fill="none" stroke="#E8892E" stroke-width="1.6" stroke-dasharray="4 3"/>` : "") +
+    (b && (HET() || EX.share !== 0) ? `<path d="${path(b.system)}" fill="none" stroke="#E8892E" stroke-width="1.6" stroke-dasharray="4 3"/>` : "") +
     `<path d="${path(r.system)}L${X(r.system.length-1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="rgba(47,128,237,.12)"/>` +
     `<path d="${path(r.system)}" fill="none" stroke="#2F80ED" stroke-width="2"/>` +
     `<line id="cur" x1="${X(EX.frame)}" x2="${X(EX.frame)}" y1="8" y2="${H-B}" stroke="#0B2F6B" stroke-width="1.2"/>` +
@@ -587,6 +620,17 @@ function drawSys() {
 function setFrame(f) {
   EX.frame = f; document.getElementById("time").value = f; renderExplorer();
   const c = document.getElementById("cur"); if (c && EX._X) { c.setAttribute("x1", EX._X(f)); c.setAttribute("x2", EX._X(f)); }
+}
+function updateMixNote() {
+  const n = document.getElementById("mixNote"), sn = document.getElementById("sysNote");
+  if (HET()) {
+    n.textContent = T(`Network-wide CAV share ${Math.round(EX.run.share * 100)}%, as in Section VI-F of the paper. The TTS change is relative to the same share on every OD pair, which is what a single-class model with the average time gap gives.`,
+      `Koko verkon CAV-osuus on ${Math.round(EX.run.share * 100)} %, kuten artikkelin luvussa VI-F. TTS-muutos on verrattuna samaan osuuteen kaikilla OD-pareilla, mikä vastaa keskimääräisen aikavälin yksiluokkaista mallia.`);
+    sn.textContent = T("Physical network plus origin queues. The dashed line is the same network-wide CAV share on every OD pair.", "Fyysinen verkko ja lähtöjonot. Katkoviiva on sama koko verkon CAV-osuus kaikilla OD-pareilla.");
+  } else {
+    n.textContent = EX.net === "grid" ? T("With the same share on every OD pair, every cell carries the same mix, and MIXSim behaves like a single-class model. Choose another option to see the mix vary in space.", "Kun osuus on sama kaikilla OD-pareilla, jokaisessa solussa on sama jakauma ja MIXSim toimii kuin yksiluokkainen malli. Valitse toinen vaihtoehto nähdäksesi jakauman vaihtelevan.") : "";
+    sn.textContent = T("Physical network plus origin queues. The dashed line is all-HDV traffic under the same controller.", "Fyysinen verkko ja lähtöjonot. Katkoviiva on pelkkä HDV-liikenne samalla ohjauksella.");
+  }
 }
 function updateCtlNote() {
   const N = {
@@ -611,7 +655,13 @@ function setPlaying(p) {
 document.getElementById("play").onclick = () => { if (EX.run && EX.frame >= EX.run.n_frames - 1) setFrame(0); setPlaying(!EX.playing); };
 document.getElementById("time").oninput = e => setFrame(+e.target.value);
 document.getElementById("share").oninput = e => { EX.share = +e.target.value; loadExplorer(); };
-seg("netSeg", "net", () => { EX.frame = 0; loadExplorer(); });
+seg("netSeg", "net", () => { EX.frame = 0; if (EX.net !== "grid") EX.mix = "uniform"; setMixButtons(); loadExplorer(); });
+function setMixButtons() { document.querySelectorAll("#mixOpts button").forEach(x => x.classList.toggle("on", x.dataset.v === EX.mix)); }
+document.querySelectorAll("#mixOpts button").forEach(b => b.onclick = () => {
+  EX.mix = b.dataset.v; setMixButtons();
+  if (EX.mix !== "uniform" && EX.mode !== "cav") document.querySelector('#modeSeg button[data-v="cav"]').click();
+  loadExplorer();
+});
 seg("ctlSeg", "ctl", () => { updateCtlNote(); loadExplorer(); });
 seg("modeSeg", "mode", renderExplorer);
 

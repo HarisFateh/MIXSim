@@ -6,7 +6,8 @@
 - new MIXSim logo, favicon, and README banner (`docs/assets/`);
 - `mixsim.scenarios.build_ring_radial_city` and `examples/ring_radial_city.py`, a Helsinki-inspired ring-radial network with 12 signalized intersections (not part of the manuscript);
 - `tools/build_website_data.py` regenerates the website replays;
-- README and `CITATION.cff` point to the IEEE Access article.
+- README and `CITATION.cff` cite the IEEE Access article (doi:10.1109/ACCESS.2026.3769548);
+- grid replays of the three spatially heterogeneous compositions of Section VI-F and their homogeneous counterparts.
 
 ## 1.2.1 — minimum green for cyclic Max Pressure (IEEE Access final version)
 
