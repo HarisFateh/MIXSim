@@ -87,7 +87,7 @@ share is exactly 50 % in every case.
 unzip mixsim_cities_package.zip && cd mixsim
 bash cities/roihu/setup_env.sh          # once: creates .venv with MIXSim
 mkdir -p logs
-sbatch cities/roihu/run_array.sbatch    # 352 array tasks, 1 CPU each
+sbatch cities/roihu/run_array.sbatch    # 44 array tasks x 8 runs, 1 CPU each
 squeue --me                             # follow progress
 bash cities/roihu/collect.sh            # when done: tables, figures, zip to /users/harism/
 ```

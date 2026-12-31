@@ -10,4 +10,4 @@ missing = [j["id"] for j in X.jobs() if not (res / j["city"] / f"{X.job_name(j)}
 print(f"{len(X.jobs()) - len(missing)} of {len(X.jobs())} runs present")
 if missing:
     print("missing array indices:", ",".join(map(str, missing)))
-    print("resubmit with:  sbatch --array=" + ",".join(map(str, missing)) + " cities/roihu/run_array.sbatch")
+    print("simply resubmit:  sbatch cities/roihu/run_array.sbatch  (finished runs are skipped)")
