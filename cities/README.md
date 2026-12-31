@@ -62,9 +62,11 @@ Transportation Networks repository when you use them.
   1 h trapezoid as in the paper. A base multiplier per city
   (`experiments.BASE_SCALE`) makes the 0 % CAV case congested but clearing.
 
-The traffic parameters are the paper's: v_f = 50 km/h, L = 7 m,
-tau_HDV = 1.3 s, tau_CAV = 0.9 s, dt = 2 s, C = 60 s, MP eta = 0.02 with a 10 s
-minimum green, dynamic shortest-path routing updated every 30 s.
+The traffic parameters are the literature-based set of the paper (the E9
+study requested by Reviewer 1): v_f = 50 km/h, L = 7 m, tau_HDV = 1.3 s,
+tau_CAV = 0.9 s. The paper's reference grid uses tau_HDV = 3.0 s instead.
+Further settings: dt = 2 s, C = 60 s, MP eta = 0.02 with a 10 s minimum green,
+dynamic shortest-path routing updated every 30 s.
 
 ## Experiments (`experiments.py`, 352 runs)
 

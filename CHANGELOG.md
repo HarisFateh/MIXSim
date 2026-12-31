@@ -6,7 +6,8 @@
 - links can have several lanes (`Network.add_link(..., lanes=...)`): storage, movement saturation flows and the Max Pressure weights scale with the number of lanes; single-lane networks are unchanged;
 - route choice now uses link-to-destination costs over the movement graph, so routes never use a turn that has no movement (U-turns, banned turns, dead ends); networks in which every turn exists, including all networks of the paper, give the same routes as before; the ring-radial city of the website changes by less than 0.01 %;
 - the simulation step, the routing matrix and Floyd-Warshall are vectorized, and `CTMSimulator(..., history="light")` stores only the state and totals; the step is about 3.5 times faster and all results of the paper are reproduced to two decimals;
-- tests for lanes, light history, movement-consistent routes and the Berlin models.
+- tests for lanes, light history, movement-consistent routes and the Berlin models;
+- `docs/berlin.html`: project-page section for the Berlin study with an overview of the findings, a network gallery, cell-by-cell replays (density and CAV share, zoom and pan), interactive results for E1 to E5 and a controller ranking, and a sortable table of all 352 runs, in English and Finnish; `cities/analyze.py` adds a spatial-mix figure and a cross-city summary of the CAV benefit and controller ranking.
 
 ## 1.3.0 — website, logo, ring-radial city
 

@@ -193,8 +193,10 @@ def main():
             ax.set_title(CITY_LABEL[c] + " (MP)")
             ax.set_xlabel("time [min]")
         np.atleast_1d(axes)[0].set_ylabel("vehicles in system")
-        np.atleast_1d(axes)[0].legend(frameon=False, title="CAV")
-        fig.tight_layout()
+        h, l = np.atleast_1d(axes)[0].get_legend_handles_labels()
+        fig.legend(h, l, title="CAV share", frameon=False, loc="center right", fontsize=7, title_fontsize=7)
+        fig.subplots_adjust(right=0.9)
+        fig.tight_layout(rect=(0, 0, 0.91, 1))
         for ext in ("pdf", "png"):
             fig.savefig(figs / f"E1_system_vehicles_mp.{ext}")
         plt.close(fig)
@@ -214,6 +216,47 @@ def main():
         fig.tight_layout()
         for ext in ("pdf", "png"):
             fig.savefig(figs / f"E1_tts_split_mp.{ext}")
+        plt.close(fig)
+
+        # cross-city summary: CAV benefit at 100 % and controller ranking
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 2.8), gridspec_kw=dict(width_ratios=[1, 1.25]))
+        w = 0.26
+        xs = np.arange(len(cities))
+        for k, ctl in enumerate(("ft", "dpft", "mp")):
+            vals = [float(e1b[(e1b.city == c) & (e1b.ctl == ctl) & (e1b.share == 1.0)].dTTS.iloc[0]) for c in cities]
+            ax1.bar(xs + (k - 1) * w, vals, w, color=CTL_COLOR[ctl], label=CTL_LABEL[ctl])
+        ax1.set_xticks(xs, [CITY_LABEL[c] for c in cities], rotation=15)
+        ax1.set_ylabel("TTS change, 0 to 100 % CAV [%]")
+        ax1.axhline(0, color="k", lw=0.6)
+        ax1.legend(frameon=False, fontsize=7)
+        ax1.set_title("CAV benefit under each controller")
+        shares = sorted(e1.share.unique())
+        rows, labels = [], []
+        for c in cities:
+            for ctl in ("ft", "dpft", "mp"):
+                r = []
+                for sh in shares:
+                    sub = e1[(e1.city == c) & (e1.share == sh)]
+                    best = float(sub.TTS.min())
+                    r.append(100 * (float(sub[sub.ctl == ctl].TTS.iloc[0]) / best - 1))
+                rows.append(r)
+                labels.append(f"{CITY_LABEL[c]} {CTL_LABEL[ctl]}")
+        M = np.array(rows)
+        im = ax2.imshow(M, cmap="Blues_r", vmin=0, vmax=30, aspect="auto")
+        for (i, j), v in np.ndenumerate(M):
+            ax2.text(j, i, "best" if v < 0.05 else f"+{v:.0f}", ha="center", va="center", fontsize=6,
+                     color="white" if v < 12 else "black")
+        ax2.set_yticks(range(len(labels)), labels, fontsize=6)
+        ax2.set_xticks(range(len(shares)), [f"{int(s * 100)}%" for s in shares])
+        ax2.set_xlabel("CAV share")
+        ax2.set_title("TTS above the best controller [%]")
+        ax2.grid(False)
+        for i in range(3, len(labels), 3):
+            ax2.axhline(i - 0.5, color="white", lw=1.5)
+        fig.colorbar(im, ax=ax2, fraction=0.04, pad=0.02)
+        fig.tight_layout()
+        for ext in ("pdf", "png"):
+            fig.savefig(figs / f"summary_cav_benefit_and_ranking.{ext}")
         plt.close(fig)
 
     # E2 time gap
@@ -288,6 +331,22 @@ def main():
         report += ["## E4 spatially heterogeneous composition (50 % CAV overall)", "",
                    "Half of the trips (by volume) are all CAV and the other half all HDV.", "",
                    piv.round(1).to_markdown(), "", "change against uniform [%]", "", rel.round(1).to_markdown(), ""]
+
+        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3), sharey=True)
+        mixes = [HET_LABEL[k] for k in ("west", "inner", "long")]
+        for ax, c in zip(np.atleast_1d(axes), cities):
+            for k, ctl in enumerate(("ft", "mp")):
+                vals = [float(rel.loc[(CITY_LABEL[c], CTL_LABEL[ctl]), m]) for m in mixes]
+                ax.bar(np.arange(3) + (k - 0.5) * 0.38, vals, 0.38, color=CTL_COLOR[ctl], label=CTL_LABEL[ctl])
+            ax.axhline(0, color="k", lw=0.6)
+            ax.set_xticks(range(3), ["west", "centre", "long trips"], fontsize=7)
+            ax.set_title(CITY_LABEL[c])
+        np.atleast_1d(axes)[0].set_ylabel("TTS vs uniform 50 % mix [%]")
+        np.atleast_1d(axes)[0].legend(frameon=False, fontsize=7)
+        fig.tight_layout()
+        for ext in ("pdf", "png"):
+            fig.savefig(figs / f"E4_spatial_mix.{ext}")
+        plt.close(fig)
 
     # E5 lost time
     e5 = df[df.exp == "E5"]
