@@ -95,7 +95,7 @@ python cities/run_city.py --job 12        # one run: Friedrichshain, MP, 50 % CA
 python cities/analyze.py                  # tables, figures and report from the results
 ```
 
-Four inner-city street networks of Berlin (Friedrichshain, Prenzlauer Berg, Mitte, Tiergarten) from the [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks) repository, converted to multi-lane MIXSim networks with inferred two-phase signals. The study repeats the paper's experiments on them, and its results are on the [Berlin page](https://harisfateh.github.io/MIXSim/berlin.html) of the project page. See [cities/README.md](cities/README.md) for the conversion rules, the experiments and the Slurm scripts for CSC Roihu. The data are for academic research only.
+Four inner-city street networks of Berlin (Friedrichshain, Prenzlauer Berg, Mitte, Tiergarten) from the [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks) repository, converted to multi-lane MIXSim networks with inferred two-phase signals. The study repeats the paper's experiments on them, and its results are on the [city page](https://harisfateh.github.io/MIXSim/cities.html) of the project page. Four more city centres (San Francisco, Athens, Barcelona, Shanghai) can be built from OpenStreetMap with real streets and signals and synthetic demand. See [cities/README.md](cities/README.md) for the conversion rules, the experiments and the Slurm scripts for CSC Roihu. The data are for academic research only.
 
 ## Project page
 

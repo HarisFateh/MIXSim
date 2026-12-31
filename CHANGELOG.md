@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 — cities from OpenStreetMap, Swedish project page
+
+- `cities/osm_city.py`: city centres from OpenStreetMap (San Francisco, Athens, Barcelona, Shanghai) with real streets, one-way rules, lanes and traffic signals, written in TNTP format; demand from a gravity model, clearly marked as synthetic; `cities/calibrate.py` sets each city's demand level with the same congestion target as Berlin;
+- city sets in the experiment runner (`--set berlin|osm|all`) and Roihu scripts for the OSM pipeline (`build_osm.sh`, `submit_osm.sh`);
+- project page in English, Finnish and Swedish; `docs/berlin.html` becomes `docs/cities.html` (old links redirect) with cities loaded from `data/cities/index.json`, networks grouped by data source, a side-by-side compare mode in the replay and a city section on the home page; `tools/build_city_web.py` adds new results to the page.
+
 ## 1.4.0 — real city networks, multi-lane links, faster step
 
 - `cities/`: four real Berlin district networks (Friedrichshain, Prenzlauer Berg, Mitte, Tiergarten) from the Transportation Networks for Research repository, a TNTP converter (`cities/tntp.py`), a 352-run study that repeats the paper's experiments on them (`cities/experiments.py`, `cities/run_city.py`), an analysis script that writes tables, figures and a report (`cities/analyze.py`), and Slurm scripts for CSC Roihu (`cities/roihu/`);

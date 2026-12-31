@@ -1,0 +1,46 @@
+[
+ {
+  "id": "friedrichshain",
+  "label": "Friedrichshain",
+  "title": "Berlin Friedrichshain",
+  "group": "berlin",
+  "country": "Germany",
+  "demand": "real",
+  "signals": "inferred",
+  "base_scale": 1.5,
+  "runs": 88
+ },
+ {
+  "id": "prenzlauerberg",
+  "label": "Prenzlauer Berg",
+  "title": "Berlin Prenzlauer Berg",
+  "group": "berlin",
+  "country": "Germany",
+  "demand": "real",
+  "signals": "inferred",
+  "base_scale": 1.25,
+  "runs": 88
+ },
+ {
+  "id": "mitte",
+  "label": "Mitte",
+  "title": "Berlin Mitte",
+  "group": "berlin",
+  "country": "Germany",
+  "demand": "real",
+  "signals": "inferred",
+  "base_scale": 1.5,
+  "runs": 88
+ },
+ {
+  "id": "tiergarten",
+  "label": "Tiergarten",
+  "title": "Berlin Tiergarten",
+  "group": "berlin",
+  "country": "Germany",
+  "demand": "real",
+  "signals": "inferred",
+  "base_scale": 2.0,
+  "runs": 88
+ }
+]

@@ -56,6 +56,13 @@ section.alt{background:var(--birch)}
 h2{font-size:34px;letter-spacing:-.8px;color:var(--navy);margin:0 0 12px}
 .sub{color:var(--muted);font-size:17px;max-width:760px;margin:0 0 36px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.citygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px}
+@media(max-width:900px){.citygrid{grid-template-columns:repeat(2,1fr)}}
+.citycard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:block;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.citycard:hover{text-decoration:none;transform:translateY(-2px);box-shadow:0 8px 24px rgba(11,47,107,.10)}
+.citycard img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#FBFCFE;border-bottom:1px solid var(--line);display:block}
+.citycard .b{padding:10px 14px 12px}.citycard b{color:var(--navy);font-size:16px}
+.citycard .m{font-size:12px;color:var(--muted);margin-top:2px}
 @media(max-width:900px){.grid3{grid-template-columns:1fr}}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px}
 .card h3{margin:12px 0 6px;font-size:18px;color:var(--navy)}
@@ -139,10 +146,10 @@ footer img{height:30px}
       <a href="#results" data-i18n="nav_results">Results</a>
       <a href="#start" data-i18n="nav_start">Get started</a>
       <a href="#paper" data-i18n="nav_paper">Paper</a>
-      <a href="berlin.html" data-i18n="nav_berlin">Berlin networks</a>
+      <a href="cities.html" data-i18n="nav_berlin">Real cities</a>
     </nav>
     <div class="lang" role="group" aria-label="Language">
-      <button data-lang="en" class="on">EN</button><button data-lang="fi">FI</button>
+      <button data-lang="en" class="on">EN</button><button data-lang="fi">FI</button><button data-lang="sv">SV</button>
     </div>
     <a class="gh" href="https://github.com/HarisFateh/MIXSim" aria-label="GitHub">
       <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -161,7 +168,7 @@ footer img{height:30px}
         <a class="btn primary" href="https://doi.org/10.1109/ACCESS.2026.3769548" data-i18n="cta_paper">Read the paper</a>
         <a class="btn ghost" href="#explore" data-i18n="cta_explore">Explore the simulations</a>
         <a class="btn ghost" href="https://github.com/HarisFateh/MIXSim" data-i18n="cta_code">Get the code</a>
-        <a class="btn ghost" href="berlin.html" data-i18n="cta_berlin">Berlin city networks</a>
+        <a class="btn ghost" href="cities.html" data-i18n="cta_berlin">Real city networks</a>
       </div>
     </div>
     <div class="heroviz">
@@ -293,7 +300,16 @@ footer img{height:30px}
   </div>
 </section>
 
-<section class="alt" id="start">
+<section class="alt" id="cities">
+  <div class="wrap">
+    <h2 data-i18n="ci_h">MIXSim on real city networks</h2>
+    <p class="sub" data-i18n="ci_sub">The paper's experiments repeated on real street networks, with replays, interactive results and every run in one table. Berlin uses real trip tables. Cities built from OpenStreetMap use real streets and signals with synthetic demand.</p>
+    <div class="citygrid" id="citygrid"></div>
+    <p style="margin-top:22px"><a class="btn primary" href="cities.html" data-i18n="ci_btn">Open the city results</a></p>
+  </div>
+</section>
+
+<section id="start">
   <div class="wrap">
     <h2 data-i18n="st_h">Get started</h2>
     <p class="sub" data-i18n="st_sub">MIXSim is plain Python with NumPy and pandas. Install it, run the tests, and reproduce the paper or build your own network.</p>
@@ -330,7 +346,7 @@ history = sim.run(n_steps=720)</pre>
   </div>
 </section>
 
-<section id="paper">
+<section class="alt" id="paper">
   <div class="wrap">
     <h2 data-i18n="pa_h">Publication</h2>
     <div class="paper">
@@ -372,8 +388,62 @@ history = sim.run(n_steps=720)</pre>
 <script>
 "use strict";
 /* ---------------- i18n ---------------- */
+const SV = {
+  nav_berlin:"Riktiga städer", cta_berlin:"Riktiga stadsnät", ci_h:"MIXSim på riktiga stadsnät", ci_sub:"Artikelns experiment upprepade på riktiga gatunät, med uppspelningar, interaktiva resultat och alla körningar i en tabell. Berlin använder verkliga resematriser. Städer byggda från OpenStreetMap har verkliga gator och signaler men syntetisk efterfrågan.", ci_btn:"Öppna stadsresultaten",
+  nav_model:"Modell", nav_explore:"Simuleringar", nav_results:"Resultat", nav_start:"Kom igång", nav_paper:"Artikel",
+  eyebrow:"öppen källkod · Python",
+  h1:"Blandad trafik,<br><em>en nätverksmodell.</em>",
+  lead:"MIXSim är en flerklassig trafikflödesmodell av första ordningen för signalreglerade stadsnät där människostyrda fordon (HDV) och uppkopplade automatiserade fordon (CAV) delar vägen. Den lokala fordonsblandningen bestämmer kapaciteten i varje vägcell och avvecklingen av varje signalreglerad rörelse.",
+  cta_paper:"Läs artikeln", cta_explore:"Utforska simuleringarna", cta_code:"Hämta koden",
+  hero_cap:"Ring- och radialstad · 50 % CAV · Max Pressure",
+  model_h:"Så fungerar MIXSim",
+  model_sub:"MIXSim utvidgar celltransmissionsmodellen (CTM) till blandad trafik. Den håller reda på varje fordons start- och målpunkt och klass, och låter fordonsblandningen avgöra hur mycket trafik varje cell och varje signalreglerad rörelse kan släppa igenom.",
+  c1_h:"Fordon som varor", c1_p:"HDV och CAV är separata klasser inom varje start–mål-vara, så modellen vet alltid var varje klass befinner sig och vart den är på väg.",
+  c2_h:"Dynamik som beror på blandningen", c2_p:"Tidsluckorna för fordonsklasserna i en cell bestämmer dess triangulära fundamentaldiagram: kapaciteten och den bakåtgående vågens hastighet ökar när andelen CAV med kort tidslucka ökar.",
+  c3_h:"Avveckling per rörelse", c3_p:"Vid signalerna bestäms varje svängrörelses mättnadsflöde av blandningen av de fordon som använder den, kopplat till ruttval och signalstyrning.",
+  fd_h:"Prova fundamentaldiagrammet", fd_p:"Kapaciteten följer av cellens tidslucka viktad med fordonsblandningen. Fri hastighet 30 km/h och stillastående avstånd 5 m som i artikeln.",
+  fd_share:"CAV-andel π", fd_tcav:"CAV-tidslucka τ<sub>CAV</sub>", fd_thdv:"HDV-tidslucka τ<sub>HDV</sub>",
+  st_cap:"Kapacitet", st_w:"Våghastighet", st_gain:"jämfört med enbart HDV",
+  ex_h:"Utforska simuleringarna",
+  ex_sub:"Varje uppspelning nedan är en MIXSim-körning av en timmes efterfrågetopp, cell för cell. Välj nät, signalstyrning och CAV-andel och se hur köer bildas och löses upp. Rutnätet och korridoren är artikelns nät. Ring- och radialstaden är ett större exempelnät.",
+  net_city:"Ring- och radialstad", net_grid:"4×4-rutnät", net_corr:"Korridor",
+  mode_den:"Täthet", mode_cav:"CAV-andel",
+  p_ctrl:"Signalstyrning", p_share:"CAV-andel", p_perf:"Prestanda", p_sys:"Fordon i systemet",
+  p_sys_n:"Fysiskt nät och köer vid startpunkterna. Den streckade linjen är enbart HDV-trafik med samma styrning.",
+  k_tts:"TTS [fordon·h]", k_pa:"Topp [fordon]", k_ct:"Avveckling [min]",
+  res_h:"Viktiga resultat från artikeln",
+  res_sub:"Ett urval av resultat från artikeln i IEEE Access. De gäller för de testade näten och parametrarna, och artikeln visar hur de förändras med efterfrågan, tidsluckor och förlorad tid.",
+  hl1:"total restid i 4×4-rutnätet när CAV-andelen ökar från 0 % till 100 %, med referenstidsluckorna 3,0 s (HDV) och 0,9 s (CAV)",
+  hl2:"lägre total restid med cyklisk Max Pressure än med fast tidsstyrning vid 0–75 % CAV och utan förlorad tid vid fasbyten",
+  hl3:"högre total restid när CAV-andelen varierar mellan start–mål-par, något som en enklassmodell med genomsnittlig tidslucka inte fångar",
+  res_note:"Total restid för uppspelningarna ovan efter CAV-andel och signalstyrning. Värdena för rutnätet och korridoren återger artikelns resultat, värdena för staden kommer från exempelnätet.",
+  st_h:"Kom igång", st_sub:"MIXSim är skrivet i Python med NumPy och pandas. Installera, kör testerna och återskapa artikeln, eller bygg ditt eget nät.",
+  d1_h:"Handledning", d1_p:"Varor, rörelser, faser och en uppspelning steg för steg.",
+  d2_h:"Återskapa artikeln", d2_p:"Skript för varje tabell och figur i artikeln i IEEE Access.",
+  d3_h:"Från ekvationer till kod", d3_p:"Var varje ekvation i modellen finns i källkoden.",
+  pa_h:"Publikation", pa_aff:"Aalto-universitetet, Finland · KU Leuven, Belgien", pa_read:"Läs i IEEE Xplore",
+  pa_fund:"Arbetet har delvis finansierats av Finlands Akademi (ALCOSTO, 349327).",
+  copy:"Kopiera", ft_1:"Öppen källkod under MIT-licensen.",
+  p_mix:"CAV-blandning per OD-par", mx_uni:"Samma andel på alla OD-par", mx_wn:"CAV kommer från väster och norr",
+  mx_dir:"CAV på direkta OD-par", mx_rou:"CAV på OD-par med ruttval"
+};
+const SVT = {
+  "Ring-radial city":"Ring- och radialstad", "4×4 grid":"4×4-rutnät", "Corridor":"Korridor",
+  "CAVs from west and north":"CAV från väster och norr", "CAVs on direct ODs":"CAV på direkta OD-par", "CAVs on routing ODs":"CAV på OD-par med ruttval",
+  "veh/km":"fordon/km", "all HDV":"enbart HDV", "all CAV":"enbart CAV",
+  "Physical network plus origin queues. The dashed line is the same network-wide CAV share on every OD pair.":"Fysiskt nät och köer vid startpunkterna. Den streckade linjen är samma CAV-andel på alla OD-par.",
+  "With the same share on every OD pair, every cell carries the same mix, and MIXSim behaves like a single-class model. Choose another option to see the mix vary in space.":"Med samma andel på alla OD-par har varje cell samma blandning och MIXSim beter sig som en enklassmodell. Välj ett annat alternativ för att se blandningen variera i rummet.",
+  "Physical network plus origin queues. The dashed line is all-HDV traffic under the same controller.":"Fysiskt nät och köer vid startpunkterna. Den streckade linjen är enbart HDV-trafik med samma styrning.",
+  "Fixed time: equal green for both phases, 60 s cycle.":"Fast tidsstyrning: samma grönt för båda faserna, 60 s omloppstid.",
+  "Demand-proportional fixed time: green split from the static phase demand.":"Efterfrågeproportionell fast tidsstyrning: grönt fördelas efter fasernas statiska efterfrågan.",
+  "Cyclic Max Pressure: green split updated every cycle from the queues.":"Cyklisk Max Pressure: grönfördelningen uppdateras varje cykel utifrån köerna.",
+  "veh/h":"fordon/h", "Density [veh/km]":"Täthet [fordon/km]", "Flow [veh/h]":"Flöde [fordon/h]",
+  "current mix":"aktuell blandning", "4×4 grid (paper)":"4×4-rutnät (artikel)", "Corridor (paper)":"Korridor (artikel)",
+  "Ring-radial city (demo)":"Ring- och radialstad (exempel)", "veh·h":"fordon·h", "CAV share":"CAV-andel"
+};
+
 const FI = {
-  nav_berlin:"Berliinin verkot", cta_berlin:"Berliinin kaupunkiverkot",
+  nav_berlin:"Todelliset kaupungit", cta_berlin:"Todelliset kaupunkiverkot", ci_h:"MIXSim todellisissa kaupunkiverkoissa", ci_sub:"Artikkelin kokeet toistettuna todellisissa katuverkoissa toistoineen, interaktiivisine tuloksineen ja kaikki ajot yhdessä taulukossa. Berliinissä on todelliset matkataulukot. OpenStreetMapista rakennetuissa kaupungeissa kadut ja valot ovat todellisia mutta kysyntä synteettistä.", ci_btn:"Avaa kaupunkitulokset",
   nav_model:"Malli", nav_explore:"Simulaatiot", nav_results:"Tulokset", nav_start:"Aloita", nav_paper:"Artikkeli",
   eyebrow:"avoin lähdekoodi · Python",
   h1:"Sekaliikenne,<br><em>yksi verkkomalli.</em>",
@@ -416,18 +486,18 @@ document.querySelectorAll("[data-i18n],[data-i18n-html]").forEach(el => {
   const k = el.dataset.i18n || el.dataset.i18nHtml; EN[k] = el.innerHTML;
 });
 let LANG = "en";
-const T = (en, fi) => LANG === "fi" ? fi : en;
+const T = (en, fi, sv) => LANG === "fi" ? fi : LANG === "sv" ? (sv ?? SVT[en] ?? en) : en;
 function setLang(l) {
   LANG = l;
   document.documentElement.lang = l;
-  const D = l === "fi" ? FI : EN;
+  const D = l === "fi" ? FI : l === "sv" ? SV : EN;
   document.querySelectorAll("[data-i18n],[data-i18n-html]").forEach(el => {
     const k = el.dataset.i18n || el.dataset.i18nHtml; if (D[k] !== undefined) el.innerHTML = D[k];
   });
   document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
   try { localStorage.setItem("mixsim-lang", l); } catch (e) {}
   const u = new URL(location.href); u.searchParams.set("lang", l); history.replaceState(null, "", u);
-  updateCtlNote(); drawFD(); drawCharts(); renderExplorer(); drawSys(); updateOverlay(); if (EX.run) updateMixNote();
+  updateCtlNote(); drawFD(); drawCharts(); renderExplorer(); drawSys(); updateOverlay(); if (EX.run) updateMixNote(); if (document.getElementById("citygrid").children.length) loadCityCards();
 }
 document.querySelectorAll(".lang button").forEach(b => b.onclick = () => setLang(b.dataset.lang));
 
@@ -628,7 +698,8 @@ function updateMixNote() {
   const n = document.getElementById("mixNote"), sn = document.getElementById("sysNote");
   if (HET()) {
     n.textContent = T(`Network-wide CAV share ${Math.round(EX.run.share * 100)}%, as in Section VI-F of the paper. The TTS change is relative to the same share on every OD pair, which is what a single-class model with the average time gap gives.`,
-      `Koko verkon CAV-osuus on ${Math.round(EX.run.share * 100)} %, kuten artikkelin luvussa VI-F. TTS-muutos on verrattuna samaan osuuteen kaikilla OD-pareilla, mikä vastaa keskimääräisen aikavälin yksiluokkaista mallia.`);
+      `Koko verkon CAV-osuus on ${Math.round(EX.run.share * 100)} %, kuten artikkelin luvussa VI-F. TTS-muutos on verrattuna samaan osuuteen kaikilla OD-pareilla, mikä vastaa keskimääräisen aikavälin yksiluokkaista mallia.`,
+      `CAV-andelen i hela nätet är ${Math.round(EX.run.share * 100)} %, som i avsnitt VI-F i artikeln. TTS-förändringen jämförs med samma andel på alla OD-par, vilket motsvarar en enklassmodell med genomsnittlig tidslucka.`);
     sn.textContent = T("Physical network plus origin queues. The dashed line is the same network-wide CAV share on every OD pair.", "Fyysinen verkko ja lähtöjonot. Katkoviiva on sama koko verkon CAV-osuus kaikilla OD-pareilla.");
   } else {
     n.textContent = EX.net === "grid" ? T("With the same share on every OD pair, every cell carries the same mix, and MIXSim behaves like a single-class model. Choose another option to see the mix vary in space.", "Kun osuus on sama kaikilla OD-pareilla, jokaisessa solussa on sama jakauma ja MIXSim toimii kuin yksiluokkainen malli. Valitse toinen vaihtoehto nähdäksesi jakauman vaihtelevan.") : "";
@@ -730,14 +801,22 @@ document.getElementById("copyBib").onclick = () => {
 };
 window.addEventListener("resize", () => { renderExplorer(); });
 
+async function loadCityCards() {
+  try {
+    const idx = await fetch("data/cities/index.json").then(r => r.json());
+    const lab = c => c.demand === "synthetic" ? T("OpenStreetMap · synthetic demand", "OpenStreetMap · synteettinen kysyntä", "OpenStreetMap · syntetisk efterfrågan")
+                                               : T("TNTP · real trip tables", "TNTP · todelliset matkataulukot", "TNTP · verkliga resematriser");
+    document.getElementById("citygrid").innerHTML = idx.map(c => `<a class="citycard" href="cities.html?view=replay&city=${c.id}"><img src="assets/cities/${c.id}.png" alt="${c.label} street network" loading="lazy"><div class="b"><b>${c.label}</b><div class="m">${c.group === "berlin" ? "Berlin · " : (c.country ? c.country + " · " : "")}${lab(c)}</div></div></a>`).join("");
+  } catch (e) { document.getElementById("cities").style.display = "none"; }
+}
 (async function init() {
   let l = new URL(location.href).searchParams.get("lang");
   if (!l) { try { l = localStorage.getItem("mixsim-lang"); } catch (e) {} }
-  if (!l) l = (navigator.language || "en").toLowerCase().startsWith("fi") ? "fi" : "en";
+  if (!l) { const nl = (navigator.language || "en").toLowerCase(); l = nl.startsWith("fi") ? "fi" : nl.startsWith("sv") ? "sv" : "en"; }
   drawFD(); updateCtlNote();
   await loadMeta();
-  if (l === "fi") setLang("fi");
-  drawCharts(); startHero(); await loadExplorer();
+  if (l === "fi" || l === "sv") setLang(l);
+  drawCharts(); startHero(); loadCityCards(); await loadExplorer();
 })();
 </script>
 </body>

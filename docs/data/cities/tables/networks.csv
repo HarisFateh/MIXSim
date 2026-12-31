@@ -1,0 +1,5 @@
+city,zones,street_nodes,signalized,links,street_links,cells,movements,od_pairs_total,od_pairs_kept,trips_total,stretched_links,dead_end_uturns,min_cell_m,dt_s
+Friedrichshain,23,201,37,546,339,1634,1110,506,233,11205.1,46,8,28.3,2.0
+Prenzlauer Berg,38,314,29,787,451,2258,1453,1406,528,16659.9,61,9,28.3,2.0
+Mitte,36,361,58,907,583,2447,1786,1260,546,11481.9,53,11,28.3,2.0
+Tiergarten,26,333,35,792,560,2276,1489,644,205,10754.9,161,7,28.3,2.0
