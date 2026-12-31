@@ -11,3 +11,7 @@ outputs/
 validation_outputs/
 
 revision/out/
+
+cities/results/
+cities/analysis/
+logs/

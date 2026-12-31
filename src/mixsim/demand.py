@@ -191,7 +191,9 @@ class Demand:
         self.commodity_by_key.clear()
         self._profile_by_commodity.clear()
         self.current_routes_by_commodity.clear()
+        self.routes_version = int(getattr(self, "routes_version", 0)) + 1
         self._fixed_routes_by_commodity.clear()
+        self._template_key_by_commodity = {}
 
         for prof in self.od_profiles:
             if prof.origin_link not in network.links:
@@ -263,6 +265,69 @@ class Demand:
             commodity_class_index=commodity_class_index,
         )
 
+    def _successor_links(self, network: Network) -> dict[int, list[int]]:
+        """Links a vehicle may enter after each link.
+
+        When the network defines movements, flow leaves a link only through
+        its movements, so banned turns and U-turns are respected.  Without any
+        movements every link leaving the downstream node is a successor.
+        """
+        key = (id(network), len(network.links), len(network.movements))
+        cached = getattr(self, "_succ_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        out_of_node: dict[int, list[int]] = {}
+        for lid, lnk in network.links.items():
+            out_of_node.setdefault(lnk.from_node, []).append(lid)
+        by_link: dict[int, list[int]] = {}
+        for m in network.movements.values():
+            by_link.setdefault(m.from_link, [])
+            if m.to_link not in by_link[m.from_link]:
+                by_link[m.from_link].append(m.to_link)
+        succ: dict[int, list[int]] = {}
+        for lid, lnk in network.links.items():
+            if network.movements:
+                # flow can only leave a link through its movements
+                allowed = set(by_link.get(lid, []))
+                succ[lid] = [l for l in out_of_node.get(lnk.to_node, []) if l in allowed]
+            else:
+                succ[lid] = list(out_of_node.get(lnk.to_node, []))
+        self._succ_cache = (key, succ)
+        return succ
+
+    @staticmethod
+    def _link_cost_to_go(network: Network, router, link_costs, dest: int, succ) -> dict[int, float]:
+        """Least cost from the downstream end of each link to ``dest`` (Dijkstra on the link graph)."""
+        import heapq
+
+        pred: dict[int, list[int]] = {lid: [] for lid in network.links}
+        for a, nxt in succ.items():
+            for b in nxt:
+                pred[b].append(a)
+        togo = {lid: math.inf for lid in network.links}
+        heap = []
+        for lid, lnk in network.links.items():
+            if lnk.to_node == dest:
+                togo[lid] = 0.0
+                heap.append((0.0, lid))
+        heapq.heapify(heap)
+        done = set()
+        while heap:
+            j, b = heapq.heappop(heap)
+            if b in done:
+                continue
+            done.add(b)
+            cb = float(link_costs.get(b, math.inf)) + j
+            if not math.isfinite(cb):
+                continue
+            for a in pred[b]:
+                if network.links[a].to_node == dest:
+                    continue
+                if cb < togo[a]:
+                    togo[a] = cb
+                    heapq.heappush(heap, (cb, a))
+        return togo
+
     def _routes_for_commodity(
         self,
         network: Network,
@@ -276,6 +341,8 @@ class Demand:
         """Build route fractions for one commodity over all upstream links."""
         routes_by_key: dict[tuple[int, int], dict[int, float]] = {}
         dest = commodity.destination_node
+        succ = self._successor_links(network)
+        togo = self._link_cost_to_go(network, router, link_costs, dest, succ)
 
         for from_link_id, from_link in network.links.items():
             node = from_link.to_node
@@ -286,11 +353,10 @@ class Demand:
 
             candidates: list[int] = []
             costs: list[float] = []
-            for to_link_id in [lid for lid, lnk in network.links.items() if lnk.from_node == node]:
-                to_link = network.links[to_link_id]
-                if not router.can_reach(to_link.to_node, dest):
+            for to_link_id in succ[from_link_id]:
+                rem = togo.get(to_link_id, math.inf)
+                if not math.isfinite(rem):
                     continue
-                rem = router.distance(to_link.to_node, dest)
                 cost = float(link_costs.get(to_link_id, math.inf)) + rem
                 if math.isfinite(cost):
                     candidates.append(to_link_id)
@@ -348,6 +414,7 @@ class Demand:
         fixed_router.build(network, fixed_link_costs)
 
         self.current_routes_by_commodity.clear()
+        self.routes_version = int(getattr(self, "routes_version", 0)) + 1
 
         # Route fractions depend on destination, assignment mode, theta and the
         # common network link costs, but not on vehicle class or origin.  Many
@@ -363,6 +430,7 @@ class Demand:
             mode = assignment.assignment if assignment is not None else "dynamic_shortest"
             theta = assignment.stochastic_theta if assignment is not None else 0.05
             template_key = (int(commodity.destination_node), str(mode), float(theta))
+            self._template_key_by_commodity[commodity.commodity_id] = template_key
 
             if mode == "fixed_shortest":
                 needed = [
@@ -407,10 +475,11 @@ class Demand:
                         for (from_link, _), probs in raw.items()
                     }
                 template = dynamic_templates[template_key]
+                cid = commodity.commodity_id
+                empty: dict[int, float] = {}
                 for from_link_id in network.links:
-                    self.current_routes_by_commodity[(from_link_id, commodity.commodity_id)] = dict(
-                        template.get(int(from_link_id), {})
-                    )
+                    # route tables are read-only, so commodities sharing a template share its dicts
+                    self.current_routes_by_commodity[(from_link_id, cid)] = template.get(int(from_link_id), empty)
 
     def probability(
         self,

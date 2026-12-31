@@ -108,7 +108,9 @@ class CyclicMaxPressureController(SignalController):
                 self._turn.get(m, 1.0 / len(out)) * self._link_count(net, x_class, net.movement_to_link[m], w)
                 for m in out
             )
-            score += self._link_count(net, x_class, link, w) - downstream
+            lanes = getattr(net, "cell_lanes", None)
+            s_l = float(lanes[net.link_last_cell[link]]) if lanes is not None else 1.0  # s(l): saturation relative to one lane
+            score += s_l * (self._link_count(net, x_class, link, w) - downstream)
         return score
 
     def split_green(self, available: float, shares: np.ndarray) -> np.ndarray:

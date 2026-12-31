@@ -50,6 +50,9 @@ class Cell:
     wave_speed_mps: float
     jam_density_vpm: float
     capacity_vps: float
+    # Number of lanes.  Capacity and storage of the cell scale with it; the
+    # time-gap closure (capacity, wave speed, jam density) is per lane.
+    lanes: float = 1.0
 
 
 @dataclass
@@ -169,6 +172,7 @@ class CompiledNetwork:
     cell_jam_density_vpm: np.ndarray
     cell_capacity_vps: np.ndarray
     cell_storage_veh: np.ndarray
+    cell_lanes: np.ndarray
 
     upstream_cell: np.ndarray
     downstream_cell: np.ndarray
@@ -359,6 +363,7 @@ class Network:
         wave_speed_mps: float = 4.17,
         jam_density_vpm: float = 1.0 / 5.0,
         capacity_vps: float = 0.5,
+        lanes: float = 1.0,
     ) -> Link:
 
         if isinstance(from_node, str):
@@ -383,6 +388,9 @@ class Network:
         if n_cells <= 0:
             raise ValueError("n_cells must be positive")
 
+        if lanes <= 0:
+            raise ValueError("lanes must be positive")
+
         link_id = self._next_link_id
         self._next_link_id += 1
 
@@ -404,6 +412,7 @@ class Network:
                 wave_speed_mps=wave_speed_mps,
                 jam_density_vpm=jam_density_vpm,
                 capacity_vps=capacity_vps,
+                lanes=float(lanes),
             )
 
             link.cells.append(cell)
@@ -682,7 +691,12 @@ class Network:
             dtype=float,
         )
 
-        cell_storage_veh = cell_kj_vpm * cell_length_m
+        cell_lanes = np.array(
+            [float(getattr(cell, "lanes", 1.0)) for cell in all_cells],
+            dtype=float,
+        )
+
+        cell_storage_veh = cell_kj_vpm * cell_length_m * cell_lanes
 
         cfl_speed_mps = cell_vf_mps.copy()
         if max_wave_speed_mps is not None:
@@ -860,6 +874,7 @@ class Network:
             cell_jam_density_vpm=cell_kj_vpm,
             cell_capacity_vps=cell_capacity_vps,
             cell_storage_veh=cell_storage_veh,
+            cell_lanes=cell_lanes,
 
             upstream_cell=upstream_cell,
             downstream_cell=downstream_cell,

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — real city networks, multi-lane links, faster step
+
+- `cities/`: four real Berlin district networks (Friedrichshain, Prenzlauer Berg, Mitte, Tiergarten) from the Transportation Networks for Research repository, a TNTP converter (`cities/tntp.py`), a 352-run study that repeats the paper's experiments on them (`cities/experiments.py`, `cities/run_city.py`), an analysis script that writes tables, figures and a report (`cities/analyze.py`), and Slurm scripts for CSC Roihu (`cities/roihu/`);
+- links can have several lanes (`Network.add_link(..., lanes=...)`): storage, movement saturation flows and the Max Pressure weights scale with the number of lanes; single-lane networks are unchanged;
+- route choice now uses link-to-destination costs over the movement graph, so routes never use a turn that has no movement (U-turns, banned turns, dead ends); networks in which every turn exists, including all networks of the paper, give the same routes as before; the ring-radial city of the website changes by less than 0.01 %;
+- the simulation step, the routing matrix and Floyd-Warshall are vectorized, and `CTMSimulator(..., history="light")` stores only the state and totals; the step is about 3.5 times faster and all results of the paper are reproduced to two decimals;
+- tests for lanes, light history, movement-consistent routes and the Berlin models.
+
 ## 1.3.0 — website, logo, ring-radial city
 
 - project website in `docs/` (GitHub Pages): interactive cell-by-cell replays of the 4x4 grid, the corridor, and a new ring-radial city network for three signal controllers and five CAV shares, an interactive composition-dependent fundamental diagram, results, and citation, in English and Finnish;

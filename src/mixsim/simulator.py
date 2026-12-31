@@ -93,6 +93,7 @@ class CTMSimulator:
         reference_class_share_by_cell: np.ndarray | None = None,
         capture_routing_history: bool = True,
         empty_cell_composition: str = "max_capacity",
+        history: str = "full",
     ) -> None:
         if dt <= 0:
             raise ValueError("dt must be positive")
@@ -217,6 +218,89 @@ class CTMSimulator:
 
         self.history = SimulationHistory()
 
+        # "full": every diagnostic of every step (default, used by the replays
+        # and tests).  "light": the aggregate time series, the class state of
+        # every cell, and the movement flows only, without commodity-level
+        # records, interior-boundary records, routing and signal snapshots.
+        # The traffic dynamics are identical in both modes.
+        if history not in ("full", "light"):
+            raise ValueError("history must be 'full' or 'light'")
+        self.history_mode = history
+        self._build_index_structures()
+
+    def _build_index_structures(self) -> None:
+        """Precomputed index arrays used to vectorize the CTM step."""
+        a, b = [], []
+        for link_id, cells in self.net.link_cells.items():
+            for ca, cb in zip(cells[:-1], cells[1:]):
+                a.append(int(ca)); b.append(int(cb))
+        self._bnd_up = np.array(a, dtype=int)
+        self._bnd_dn = np.array(b, dtype=int)
+        self._movements_by_to_link: dict[int, list[int]] = {lid: [] for lid in self.raw_network.links}
+        for m_idx in range(self.net.n_movements):
+            self._movements_by_to_link.setdefault(int(self.net.movement_to_link[m_idx]), []).append(m_idx)
+        self._movement_from_node = np.array(
+            [int(self.raw_network.links[int(self.net.movement_from_link[m])].to_node) for m in range(self.net.n_movements)],
+            dtype=int,
+        )
+        self._movement_comm_mask = (
+            self._movement_from_node[:, None] != self.commodity_destination_node[None, :]
+        ).astype(float)
+        self._exit_mask_by_link = {
+            int(lid): (int(link.to_node) == self.commodity_destination_node)
+            for lid, link in self.raw_network.links.items()
+        }
+        self._class_onehot = np.zeros((self.n_commodities, self.n_classes), dtype=float)
+        self._class_onehot[np.arange(self.n_commodities), self.commodity_class_index] = 1.0
+        self._mv_index_by_pair = {
+            (int(self.net.movement_from_link[m]), int(self.net.movement_to_link[m])): m
+            for m in range(self.net.n_movements)
+        }
+        self._P_cache_key = None
+        self._P = None
+
+    def _routing_matrix(self):
+        """Movement-by-commodity routing fractions p(l,k,h,t), or None.
+
+        Available when the routing object (or the base controller of an
+        IntervalRoutingController) is a :class:`Demand` with a route table.
+        The matrix is rebuilt only when that table changes, so the result is
+        the same as querying ``routing.probability`` for every pair.
+        """
+        base = getattr(self.routing, "base_controller", self.routing)
+        if not isinstance(base, Demand) or type(base).probability is not Demand.probability:
+            return None
+        if self.routing is not base and type(self.routing).__name__ != "IntervalRoutingController":
+            return None
+        version = getattr(base, "routes_version", None)
+        if version is None:
+            return None
+        key = (id(base), version)
+        if key != self._P_cache_key:
+            P = np.zeros((self.net.n_movements, self.n_commodities), dtype=float)
+            routes = base.current_routes_by_commodity
+            tkeys = getattr(base, "_template_key_by_commodity", {})
+            groups: dict = {}
+            for cid in range(self.n_commodities):
+                groups.setdefault(tkeys.get(cid, ("single", cid)), []).append(cid)
+            links = list(self.raw_network.links)
+            for members in groups.values():
+                rep = members[0]
+                col = np.zeros(self.net.n_movements, dtype=float)
+                for from_link in links:
+                    probs = routes.get((from_link, rep))
+                    if not probs:
+                        continue
+                    for to_link, p in probs.items():
+                        m = self._mv_index_by_pair.get((int(from_link), int(to_link)))
+                        if m is not None and p > 0:
+                            col[m] = float(p)
+                # commodities of one group share the same route template
+                P[:, members] = col[:, None]
+            P *= self._movement_comm_mask
+            self._P = P
+            self._P_cache_key = key
+        return self._P
 
     def _check_common_storage_model(self) -> None:
         """Check jam-density consistency with the time-gap spacing model.
@@ -302,7 +386,7 @@ class CTMSimulator:
         vf = self.net.cell_vf_mps
         ell_v = self.common_vehicle_length_m
 
-        qmax = vf / (vf * tau_bar + ell_v)
+        qmax = vf / (vf * tau_bar + ell_v) * self.net.cell_lanes
         w = ell_v / tau_bar
         return qmax, w
 
@@ -490,6 +574,29 @@ class CTMSimulator:
         active_phase_by_node: dict[int, int | None] | None = None,
         routing_probabilities: list[dict] | None = None,
     ) -> None:
+        if getattr(self, "history_mode", "full") == "light":
+            h = self.history
+            h.time_s.append(float(time_s))
+            h.commodity_state.append(None)
+            h.cell_state.append(self.class_state_from_commodity(self.x))
+            h.link_vehicle_count.append(self._link_vehicle_count(self.x))
+            h.link_density_ratio.append({})
+            h.movement_flow.append(movement_flow or {})
+            h.movement_flow_by_commodity.append({})
+            h.movement_saturation_vps.append({})
+            h.entry_flow.append(entry_flow or {})
+            h.entry_flow_by_commodity.append({})
+            h.exit_flow.append(exit_flow or {})
+            h.exit_flow_by_commodity.append({})
+            h.interior_flow.append({})
+            h.interior_flow_records.append([])
+            h.residual.append(self.conservation_residual())
+            h.virtual_queue_total.append(float(np.sum(self.virtual_queue)))
+            h.is_flush.append(bool(is_flush))
+            h.signal_green.append({})
+            h.active_phase_by_node.append({})
+            h.routing_probabilities.append([])
+            return
         self.history.time_s.append(float(time_s))
         self.history.commodity_state.append(self.x.copy())
         self.history.cell_state.append(self.class_state_from_commodity(self.x))
@@ -594,12 +701,15 @@ class CTMSimulator:
                 simulator=self,
             )
 
-        signal_green, active_phase_by_node = self._capture_signal_state(time_s)
-        routing_probabilities = (
-            self._capture_routing_state(time_s)
-            if self.capture_routing_history
-            else []
-        )
+        if self.history_mode == "light":
+            signal_green, active_phase_by_node, routing_probabilities = {}, {}, []
+        else:
+            signal_green, active_phase_by_node = self._capture_signal_state(time_s)
+            routing_probabilities = (
+                self._capture_routing_state(time_s)
+                if self.capture_routing_history
+                else []
+            )
 
         S_total, S = self.sending(self.x)
         R = self.receiving(self.x)
@@ -616,27 +726,31 @@ class CTMSimulator:
         # are not signalized node flows and are not exit flows.
         # --------------------------------------------------------------
         x_total_old = self.x.sum(axis=1)
-        for link_id, cells in self.net.link_cells.items():
-            for boundary_index, (a, b) in enumerate(zip(cells[:-1], cells[1:]), start=1):
-                Y = min(float(S_total[a]), float(R[b]))
-                key = f"{int(link_id)}:{int(boundary_index)}"
-                interior_flow[key] = Y
-                upstream_density_vpm = float(x_total_old[a]) / float(self.net.cell_length_m[a])
-                downstream_density_vpm = float(x_total_old[b]) / float(self.net.cell_length_m[b])
-                interior_flow_records.append({
-                    "link_id": int(link_id),
-                    "boundary_index": int(boundary_index),
-                    "upstream_cell_id": int(a),
-                    "downstream_cell_id": int(b),
-                    "upstream_density_veh_km": upstream_density_vpm * 1000.0,
-                    "downstream_density_veh_km": downstream_density_vpm * 1000.0,
-                    "flow_veh_step": float(Y),
-                    "flow_vph": float(Y) * 3600.0 / self.dt,
-                })
-                if S_total[a] > 1e-12 and Y > 0:
-                    vec = S[a] * (Y / S_total[a])
-                    outflow[a] += vec
-                    inflow[b] += vec
+        up, dn = self._bnd_up, self._bnd_dn
+        if up.size:
+            Y_all = np.minimum(S_total[up], R[dn])
+            active = (S_total[up] > 1e-12) & (Y_all > 0)
+            if np.any(active):
+                ua, da = up[active], dn[active]
+                vec = S[ua] * (Y_all[active] / S_total[ua])[:, None]
+                outflow[ua] += vec
+                inflow[da] += vec
+            if self.history_mode == "full":
+                k = 0
+                for link_id, cells in self.net.link_cells.items():
+                    for boundary_index, (a, b) in enumerate(zip(cells[:-1], cells[1:]), start=1):
+                        Y = float(Y_all[k]); k += 1
+                        interior_flow[f"{int(link_id)}:{int(boundary_index)}"] = Y
+                        interior_flow_records.append({
+                            "link_id": int(link_id),
+                            "boundary_index": int(boundary_index),
+                            "upstream_cell_id": int(a),
+                            "downstream_cell_id": int(b),
+                            "upstream_density_veh_km": float(x_total_old[a]) / float(self.net.cell_length_m[a]) * 1000.0,
+                            "downstream_density_veh_km": float(x_total_old[b]) / float(self.net.cell_length_m[b]) * 1000.0,
+                            "flow_veh_step": Y,
+                            "flow_vph": Y * 3600.0 / self.dt,
+                        })
 
         # --------------------------------------------------------------
         # Candidate external entry into first cells.
@@ -650,10 +764,8 @@ class CTMSimulator:
             self.cumulative_requested += float(amount)
             self.virtual_queue[q] += float(amount)
 
-        for q, commodity in enumerate(self.commodities):
-            origin_link = commodity.origin_link
-            if self.virtual_queue[q] > 0:
-                entry_candidate[origin_link, q] = self.virtual_queue[q]
+        pos = self.virtual_queue > 0
+        entry_candidate[self.commodity_origin_link[pos], np.where(pos)[0]] = self.virtual_queue[pos]
 
         # --------------------------------------------------------------
         # Candidate node movement flows and exits from last cells.
@@ -673,15 +785,43 @@ class CTMSimulator:
         }
 
         # Exit candidates: if d(link) is destination of commodity.
-        for link_id, link in self.raw_network.links.items():
-            last_cell = self.net.link_last_cell[link_id]
-            node = link.to_node
-            for q, commodity in enumerate(self.commodities):
-                if node == commodity.destination_node:
-                    exit_by_link_comm[link_id][q] = S[last_cell, q]
+        for link_id in self.raw_network.links:
+            mask = self._exit_mask_by_link[int(link_id)]
+            if mask.any():
+                last_cell = self.net.link_last_cell[link_id]
+                exit_by_link_comm[link_id][mask] = S[last_cell, mask]
 
         # Movement candidates for non-destination commodities.
-        for m_idx in range(self.net.n_movements):
+        P = self._routing_matrix()
+        if P is not None and self.net.n_movements:
+            fc = self.net.movement_from_cell
+            demand_all = P * S[fc]
+            movement_weighted_class_mass[:] = (P * self.x[fc]) @ self._class_onehot
+            D_all = demand_all.sum(axis=1)
+            full = self.history_mode == "full"
+            active_idx = np.where(D_all > 1e-12)[0]
+            todo = range(self.net.n_movements) if full else active_idx
+            for m_idx in todo:
+                sat_vps = self.saturation_controller.saturation_vps(self.net, m_idx, time_s, state=self.x, simulator=self)
+                if full:
+                    movement_saturation_vps[int(self.net.movement_index_to_id[m_idx])] = float(sat_vps)
+                D = float(D_all[m_idx])
+                if D <= 1e-12:
+                    continue
+                try:
+                    green_duration_s = float(self.signal_controller.movement_green_duration(self.net, m_idx, time_s, self.dt))
+                except AttributeError:
+                    green_duration_s = self.dt if self.signal_controller.movement_is_green(self.net, m_idx, time_s) else 0.0
+                green_duration_s = min(max(0.0, green_duration_s), self.dt)
+                if green_duration_s <= 1e-12:
+                    continue
+                cap = max(0.0, float(sat_vps) * green_duration_s)
+                cand = min(D, cap)
+                if cand <= 1e-12:
+                    continue
+                movement_candidate_total[m_idx] = cand
+                movement_candidate_by_comm[m_idx] = demand_all[m_idx] * (cand / D)
+        for m_idx in (range(self.net.n_movements) if P is None else ()):
             from_link = int(self.net.movement_from_link[m_idx])
             to_link = int(self.net.movement_to_link[m_idx])
             from_cell = int(self.net.movement_from_cell[m_idx])
@@ -776,8 +916,8 @@ class CTMSimulator:
                 source_vectors.append(entry_candidate[to_link_id].copy())
                 priorities.append(1.0)
 
-            for m_idx in range(self.net.n_movements):
-                if int(self.net.movement_to_link[m_idx]) == to_link_id and movement_candidate_total[m_idx] > 1e-12:
+            for m_idx in self._movements_by_to_link.get(int(to_link_id), []):
+                if movement_candidate_total[m_idx] > 1e-12:
                     source_keys.append(("movement", m_idx))
                     source_vectors.append(movement_candidate_by_comm[m_idx].copy())
                     priorities.append(float(self.net.movement_merge_priority[m_idx]))
@@ -804,12 +944,12 @@ class CTMSimulator:
             vec = entry_realized[link_id]
             if np.sum(vec) > 1e-12:
                 inflow[first_cell] += vec
-            for q in range(self.n_commodities):
-                self.virtual_queue[q] -= vec[q]
+            self.virtual_queue -= vec
             total = float(np.sum(vec))
             if total > 1e-12:
                 entry_flow_by_link[link_id] = total
-                entry_flow_by_link_comm[link_id] = vec.tolist()
+                if self.history_mode == "full":
+                    entry_flow_by_link_comm[link_id] = vec.tolist()
 
         movement_flow: dict[int, float] = {}
         movement_flow_by_comm: dict[int, list[float]] = {}
@@ -824,7 +964,8 @@ class CTMSimulator:
             inflow[to_cell] += vec
             movement_id = self.net.movement_index_to_id[m_idx]
             movement_flow[movement_id] = total
-            movement_flow_by_comm[movement_id] = vec.tolist()
+            if self.history_mode == "full":
+                movement_flow_by_comm[movement_id] = vec.tolist()
 
         exit_flow_by_link: dict[int, float] = {}
         exit_flow_by_link_comm: dict[int, list[float]] = {}
@@ -836,7 +977,8 @@ class CTMSimulator:
             outflow[last_cell] += vec
             self.cumulative_exited += total
             exit_flow_by_link[link_id] = total
-            exit_flow_by_link_comm[link_id] = vec.tolist()
+            if self.history_mode == "full":
+                exit_flow_by_link_comm[link_id] = vec.tolist()
 
         # --------------------------------------------------------------
         # Universal conservation update.

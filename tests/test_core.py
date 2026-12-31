@@ -178,3 +178,69 @@ def test_ring_radial_city_network_and_short_run():
     sim = build_city_simulation(0.5, "mp")
     sim.run(60)
     assert float(sim.x.sum()) > 0.0
+
+
+def test_lanes_scale_storage():
+    from mixsim.network import Network
+    from mixsim.node_type import NodeType
+    net = Network()
+    a = net.add_node(NodeType.ORIGIN, 0.0, 0.0, node_name="A")
+    b = net.add_node(NodeType.DESTINATION, 100.0, 0.0, node_name="B")
+    l1 = net.add_link("A", "B", 100.0, 2, jam_density_vpm=0.2, lanes=1.0)
+    l2 = net.add_link("A", "B", 100.0, 2, jam_density_vpm=0.2, lanes=3.0)
+    c = net.compile(dt=1.0)
+    s1 = c.cell_storage_veh[c.link_cells[l1.link_id]]
+    s2 = c.cell_storage_veh[c.link_cells[l2.link_id]]
+    assert np.allclose(s1, 10.0) and np.allclose(s2, 30.0)
+    with pytest.raises(ValueError):
+        net.add_link("A", "B", 100.0, 2, lanes=0.0)
+
+
+def _city_sim(history):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+    from ring_radial_city import build_city_simulation
+    sim = build_city_simulation(0.5, "mp")
+    sim.history_mode = history
+    return sim
+
+
+def test_light_history_gives_the_same_trajectory():
+    full, light = _city_sim("full"), _city_sim("light")
+    hf, hl = full.run(90), light.run(90)
+    assert len(hf.time_s) == len(hl.time_s)
+    for a, b in zip(hf.cell_state, hl.cell_state):
+        assert np.allclose(a, b, atol=1e-10)
+    assert np.allclose(hf.virtual_queue_total, hl.virtual_queue_total, atol=1e-10)
+
+
+def test_routes_only_use_existing_movements():
+    sim = _city_sim("light")
+    sim.run(20)
+    net = sim.raw_network
+    allowed = {}
+    for m in net.movements.values():
+        allowed.setdefault(m.from_link, set()).add(m.to_link)
+    for (lid, _), routes in sim.demand.current_routes_by_commodity.items():
+        used = {k for k, v in routes.items() if v > 0}
+        assert used <= allowed.get(lid, set())
+
+
+def test_berlin_city_models_build():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cities"))
+    import scenarios as S
+    m = S.city_model("friedrichshain")
+    assert m.stats["zones"] == 23 and m.stats["signalized"] > 20
+    net = m.network
+    has_mv = {mv.from_link for mv in net.movements.values()}
+    has_out = {link.from_node for link in net.links.values()}
+    for lid, link in net.links.items():
+        if link.to_node in has_out:
+            assert lid in has_mv, "a link that ends at a node with exits needs a movement (dead ends too)"
+    vol = np.array([v for _, _, v in m.od])
+    for case in ("west", "inner", "long"):
+        s = S.het_share_fn(case, m, 0.5)
+        assert abs(float((s * vol).sum() / vol.sum()) - 0.5) < 1e-9

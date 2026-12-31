@@ -157,6 +157,9 @@ class MovementCompositionSaturationController(SaturationController):
         vf = float(net.cell_vf_mps[from_cell])
         ell = float(simulator.common_vehicle_length_m)
         sat = self.multiplier * vf / (vf * tau_bar + ell)
+        lanes = getattr(net, "cell_lanes", None)
+        if lanes is not None:
+            sat *= float(lanes[from_cell])
         if self.max_saturation_vps is not None:
             sat = min(sat, self.max_saturation_vps)
         return float(max(0.0, sat))

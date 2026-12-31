@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from .network import Network
 
 
@@ -12,28 +14,30 @@ class FloydWarshallRouter:
         self.network: Network | None = None
         self.node_ids: list[int] = []
         self.node_to_index: dict[int, int] = {}
-        self.dist: list[list[float]] = []
-        self.next_nodes: list[list[set[int]]] = []
+        self.dist = np.zeros((0, 0))
+        self._next_cache: dict[tuple[int, int], list[int]] = {}
+        self._edge_cost: dict[tuple[int, int], float] = {}
         self.link_by_edge: dict[tuple[int, int], int] = {}
         self.outgoing_links: dict[int, list[int]] = {}
         self.link_costs: dict[int, float] = {}
 
     def build(self, network: Network, link_costs: dict[int, float]) -> None:
+        """All-pairs shortest distances (vectorized Floyd-Warshall).
+
+        Ties within 1e-9 are kept: the first links of every shortest path are
+        returned by :meth:`outgoing_probabilities`.
+        """
         self.network = network
         self.link_costs = dict(link_costs)
         self.node_ids = list(network.nodes.keys())
         self.node_to_index = {node_id: i for i, node_id in enumerate(self.node_ids)}
         n = len(self.node_ids)
 
-        self.dist = [[math.inf] * n for _ in range(n)]
-        self.next_nodes = [[set() for _ in range(n)] for _ in range(n)]
+        dist = np.full((n, n), np.inf)
+        np.fill_diagonal(dist, 0.0)
         self.link_by_edge = {}
         self.outgoing_links = {node_id: [] for node_id in self.node_ids}
-
-        for i, node_id in enumerate(self.node_ids):
-            self.dist[i][i] = 0.0
-            self.next_nodes[i][i].add(node_id)
-
+        self._edge_cost: dict[tuple[int, int], float] = {}
         for link_id, link in network.links.items():
             u = link.from_node
             v = link.to_node
@@ -41,26 +45,42 @@ class FloydWarshallRouter:
                 continue
             self.outgoing_links.setdefault(u, []).append(link_id)
             self.link_by_edge[(u, v)] = link_id
+            cost = float(link_costs.get(link_id, math.inf))
             i = self.node_to_index[u]
             j = self.node_to_index[v]
-            cost = float(link_costs.get(link_id, math.inf))
-            if cost < self.dist[i][j] - 1e-9:
-                self.dist[i][j] = cost
-                self.next_nodes[i][j] = {v}
-            elif abs(cost - self.dist[i][j]) <= 1e-9:
-                self.next_nodes[i][j].add(v)
+            if cost < dist[i, j]:
+                dist[i, j] = cost
+            self._edge_cost[(u, v)] = min(cost, self._edge_cost.get((u, v), math.inf))
 
         for k in range(n):
-            for i in range(n):
-                if math.isinf(self.dist[i][k]):
-                    continue
-                for j in range(n):
-                    alt = self.dist[i][k] + self.dist[k][j]
-                    if alt < self.dist[i][j] - 1e-9:
-                        self.dist[i][j] = alt
-                        self.next_nodes[i][j] = set(self.next_nodes[i][k])
-                    elif abs(alt - self.dist[i][j]) <= 1e-9 and alt < math.inf:
-                        self.next_nodes[i][j].update(self.next_nodes[i][k])
+            alt = dist[:, k:k + 1] + dist[k:k + 1, :]
+            better = alt < dist - 1e-9
+            if better.any():
+                dist[better] = alt[better]
+        self.dist = dist
+        self._next_cache: dict[tuple[int, int], list[int]] = {}
+
+    def _first_nodes(self, from_node: int, dest_node: int) -> list[int]:
+        key = (from_node, dest_node)
+        hit = self._next_cache.get(key)
+        if hit is not None:
+            return hit
+        i = self.node_to_index[from_node]
+        j = self.node_to_index[dest_node]
+        if from_node == dest_node:
+            out = [from_node]
+        else:
+            target = float(self.dist[i, j])
+            out = []
+            if math.isfinite(target):
+                for (u, v), c in self._edge_cost.items():
+                    if u != from_node:
+                        continue
+                    alt = c + float(self.dist[self.node_to_index[v], j])
+                    if abs(alt - target) <= 1e-9 * max(1.0, abs(target)) or alt <= target:
+                        out.append(v)
+        self._next_cache[key] = out
+        return out
 
     def distance(self, from_node: int, to_node: int) -> float:
         if from_node not in self.node_to_index or to_node not in self.node_to_index:
@@ -76,8 +96,10 @@ class FloydWarshallRouter:
 
         i = self.node_to_index[from_node]
         j = self.node_to_index[dest_node]
-        first_nodes = sorted(self.next_nodes[i][j])
-        if not first_nodes or math.isinf(self.dist[i][j]):
+        if math.isinf(self.dist[i][j]):
+            return {}
+        first_nodes = sorted(self._first_nodes(from_node, dest_node))
+        if not first_nodes:
             return {}
 
         links: list[int] = []
