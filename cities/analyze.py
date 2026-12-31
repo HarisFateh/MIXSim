@@ -30,9 +30,10 @@ import pandas as pd
 
 CTL_LABEL = {"ft": "FT", "dpft": "DPFT", "mp": "MP"}
 CTL_COLOR = {"ft": "#8A94A6", "dpft": "#E0A526", "mp": "#0B5FCC"}
-CITY_ORDER = ["friedrichshain", "prenzlauerberg", "mitte", "tiergarten"]
+CITY_ORDER = ["friedrichshain", "prenzlauerberg", "mitte", "tiergarten", "barcelona", "athens", "sanfrancisco", "shanghai"]
 CITY_LABEL = {"friedrichshain": "Friedrichshain", "prenzlauerberg": "Prenzlauer Berg",
-              "mitte": "Mitte", "tiergarten": "Tiergarten"}
+              "mitte": "Mitte", "tiergarten": "Tiergarten", "barcelona": "Barcelona", "athens": "Athens",
+              "sanfrancisco": "San Francisco", "shanghai": "Shanghai"}
 HET_LABEL = {None: "uniform", "west": "CAVs from the west", "inner": "CAVs from the centre", "long": "CAVs on long trips"}
 
 
@@ -52,7 +53,11 @@ def load(results: Path) -> pd.DataFrame:
     if not rows:
         raise SystemExit(f"no results found under {results}")
     df = pd.DataFrame(rows)
-    df["city"] = pd.Categorical(df["city"], [c for c in CITY_ORDER if c in set(df["city"])], ordered=True)
+    present = set(df["city"])
+    order = [c for c in CITY_ORDER if c in present] + sorted(present - set(CITY_ORDER))
+    for c in order:
+        CITY_LABEL.setdefault(c, c.title())
+    df["city"] = pd.Categorical(df["city"], order, ordered=True)
     return df
 
 
@@ -64,6 +69,18 @@ def base_runs(df):
 def with_reference(df, sub):
     """Add the matching E1 runs so that sweeps contain their base point."""
     return pd.concat([sub, base_runs(df)], ignore_index=True)
+
+
+def grid(plt, n, **kw):
+    """Small multiples in rows of four."""
+    import math
+    ncol = min(4, n)
+    nrow = math.ceil(n / ncol)
+    fig, ax = plt.subplots(nrow, ncol, figsize=(2.3 * ncol, 2.3 * nrow), squeeze=False, **kw)
+    ax = ax.ravel()
+    for extra in ax[n:]:
+        extra.set_visible(False)
+    return fig, ax[:n]
 
 
 def tex(table: pd.DataFrame, path: Path, caption: str, label: str, fmt="{:.1f}"):
@@ -147,7 +164,7 @@ def main():
                    "TTS change against 0 % CAV [%]", "", ben.round(1).to_markdown(), "",
                    "FT and DPFT against MP at the same share [%]", "", vs.round(1).to_markdown(), ""]
 
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3), sharey=False)
+        fig, axes = grid(plt, len(cities), sharey=False)
         for ax, c in zip(np.atleast_1d(axes), cities):
             for ctl in ("ft", "dpft", "mp"):
                 s = e1[(e1.city == c) & (e1.ctl == ctl)].sort_values("share")
@@ -163,7 +180,7 @@ def main():
             fig.savefig(figs / f"E1_tts_vs_share.{ext}")
         plt.close(fig)
 
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3), sharey=True)
+        fig, axes = grid(plt, len(cities), sharey=True)
         for ax, c in zip(np.atleast_1d(axes), cities):
             for ctl in ("ft", "dpft", "mp"):
                 s = e1b[(e1b.city == c) & (e1b.ctl == ctl)].sort_values("share")
@@ -179,7 +196,7 @@ def main():
         plt.close(fig)
 
         # time series of vehicles in the system, MP, all shares
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3), sharey=False)
+        fig, axes = grid(plt, len(cities), sharey=False)
         cmap = plt.get_cmap("viridis")
         for ax, c in zip(np.atleast_1d(axes), cities):
             for s in sorted(e1.share.unique()):
@@ -202,7 +219,7 @@ def main():
         plt.close(fig)
 
         # class split of physical TTS
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3), sharey=False)
+        fig, axes = grid(plt, len(cities), sharey=False)
         for ax, c in zip(np.atleast_1d(axes), cities):
             s = e1[(e1.city == c) & (e1.ctl == "mp")].sort_values("share")
             x = 100 * s.share
@@ -219,13 +236,13 @@ def main():
         plt.close(fig)
 
         # cross-city summary: CAV benefit at 100 % and controller ranking
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 2.8), gridspec_kw=dict(width_ratios=[1, 1.25]))
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, max(2.8, 0.55 * len(cities) + 0.6)), gridspec_kw=dict(width_ratios=[1, 1.25]))
         w = 0.26
         xs = np.arange(len(cities))
         for k, ctl in enumerate(("ft", "dpft", "mp")):
             vals = [float(e1b[(e1b.city == c) & (e1b.ctl == ctl) & (e1b.share == 1.0)].dTTS.iloc[0]) for c in cities]
             ax1.bar(xs + (k - 1) * w, vals, w, color=CTL_COLOR[ctl], label=CTL_LABEL[ctl])
-        ax1.set_xticks(xs, [CITY_LABEL[c] for c in cities], rotation=15)
+        ax1.set_xticks(xs, [CITY_LABEL[c] for c in cities], rotation=35, ha="right")
         ax1.set_ylabel("TTS change, 0 to 100 % CAV [%]")
         ax1.axhline(0, color="k", lw=0.6)
         ax1.legend(frameon=False, fontsize=7)
@@ -270,7 +287,7 @@ def main():
         save(piv, tables, "E2_time_gap", "TTS [veh h] under MP by CAV time gap and CAV share.")
         report += ["## E2 CAV time gap (MP)", "", "TTS [veh h]. The HDV time gap is 1.3 s, so tau_CAV = 1.3 s means "
                    "CAVs that only differ by label, and 1.8-2.6 s are conservative CAVs.", "", piv.round(1).to_markdown(), ""]
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3))
+        fig, axes = grid(plt, len(cities))
         for ax, c in zip(np.atleast_1d(axes), cities):
             for s in sorted(e2f.share.unique()):
                 d = e2f[(e2f.city == c) & (e2f.share == s)].sort_values("tau_cav")
@@ -297,7 +314,7 @@ def main():
         piv = piv.rename(index=CITY_LABEL, level=0).rename(index=CTL_LABEL, level=1)
         save(piv, tables, "E3_demand", "TTS [veh h] by demand level (multiple of the base demand).")
         report += ["## E3 demand level", "", piv.round(1).to_markdown(), ""]
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3))
+        fig, axes = grid(plt, len(cities))
         for ax, c in zip(np.atleast_1d(axes), cities):
             for ctl, ls in (("ft", "--"), ("mp", "-")):
                 for s in (0.0, 0.5, 1.0):
@@ -332,7 +349,7 @@ def main():
                    "Half of the trips (by volume) are all CAV and the other half all HDV.", "",
                    piv.round(1).to_markdown(), "", "change against uniform [%]", "", rel.round(1).to_markdown(), ""]
 
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3), sharey=True)
+        fig, axes = grid(plt, len(cities), sharey=True)
         mixes = [HET_LABEL[k] for k in ("west", "inner", "long")]
         for ax, c in zip(np.atleast_1d(axes), cities):
             for k, ctl in enumerate(("ft", "mp")):
@@ -356,7 +373,7 @@ def main():
         piv = piv.rename(index=CITY_LABEL, level=0).rename(index=CTL_LABEL, level=1)
         save(piv, tables, "E5_lost_time", "TTS [veh h] with 5 s lost time per phase change, by cycle length.")
         report += ["## E5 lost time (5 s per phase change) and cycle length", "", piv.round(1).to_markdown(), ""]
-        fig, axes = plt.subplots(1, len(cities), figsize=(2.3 * len(cities), 2.3))
+        fig, axes = grid(plt, len(cities))
         for ax, c in zip(np.atleast_1d(axes), cities):
             for ctl in ("ft", "dpft", "mp"):
                 for s, ls in ((0.0, ":"), (0.5, "--"), (1.0, "-")):

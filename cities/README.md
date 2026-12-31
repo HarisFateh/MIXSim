@@ -1,7 +1,8 @@
 # MIXSim on real city networks
 
-This folder applies MIXSim to four real inner-city street networks of Berlin:
-Friedrichshain, Prenzlauer Berg, Mitte and Tiergarten. It repeats the numerical
+This folder applies MIXSim to four real inner-city street networks of Berlin
+(Friedrichshain, Prenzlauer Berg, Mitte and Tiergarten) and to four city
+centres built from OpenStreetMap (San Francisco, Athens, Barcelona, Shanghai). It repeats the numerical
 study of the IEEE Access paper (CAV penetration, CAV time gap, demand level,
 spatially heterogeneous composition, lost time) on these networks and adds a
 cross-city comparison.
@@ -98,6 +99,55 @@ The project (`--account=project_2023069`, MIXSim) and the time limit are set at 
 of `run_array.sbatch`. A finished run is never repeated, so an interrupted array
 can be resubmitted as it is, and `check_missing.py` prints the indices of runs
 that are still missing.
+
+## Cities from OpenStreetMap (San Francisco, Athens, Barcelona, Shanghai)
+
+These four have no TNTP data with usable capacities and trip tables, so
+`osm_city.py` builds them from OpenStreetMap and writes them in the same TNTP
+format. One converter serves both data sources.
+
+| city | area | source of signals |
+|---|---|---|
+| San Francisco | Downtown, Union Square and SoMa | OSM `traffic_signals` |
+| Athens | centre: Syntagma, Omonia, Monastiraki | OSM `traffic_signals` |
+| Barcelona | Eixample (the Cerdà grid) | OSM `traffic_signals` |
+| Shanghai | Huangpu and Jing'an around People's Square | OSM where mapped, else inferred (see below) |
+
+What is real and what is synthetic:
+
+* **Real (OSM):** streets inside a 2-3 km box (trunk to residential roads,
+  motorways excluded), one-way streets, lengths, lanes per direction (from
+  `lanes` / `lanes:forward`, else a default per road class) and traffic
+  signal locations. Junctions closer than 12 m are merged. A junction where
+  streets cross is signalized when an OSM signal lies within 30 m of it. In a
+  one-way grid such as the Eixample, a crossing has only two approaches, so a
+  crossing counts when two approaches come from different directions. If
+  fewer than a quarter of the crossings have a mapped signal (common in
+  China), junctions where two tertiary or larger roads meet are signalized
+  instead, and `meta.json` records `signal_source: inferred`.
+* **Synthetic:** the travel demand. OSM has no trip tables. Zones are 12
+  gates where streets leave the box, grouped by direction, and 16 interior
+  zones from k-means on the junctions. Trips follow a gravity model with zone
+  weights from the lane-km of nearby streets and a 1.2 km exponential distance
+  decay. Through trips between gates are weighted by one half.
+* **Calibrated:** `calibrate.py` runs each city at 11 demand levels (MP,
+  0 % CAV) and picks the level whose TTS is closest to 1.9 times free flow
+  among those that clear within 30 min. That matches the congestion level
+  chosen by hand for Berlin.
+
+So the four OSM cities test the model on real street layouts and real signal
+locations, but their results do not describe real traffic in those cities.
+
+Map data © OpenStreetMap contributors, ODbL 1.0.
+
+### Running the OSM cities on Roihu
+
+```bash
+bash cities/roihu/build_osm.sh       # login node: downloads OSM, builds the 4 models (minutes)
+bash cities/roihu/submit_osm.sh      # calibration array, then the 352 experiment runs
+squeue --me
+bash cities/roihu/collect.sh osm     # when done: zip to /users/harism/
+```
 
 ## Outputs (`analyze.py`)
 

@@ -4,6 +4,7 @@
     python cities/run_city.py --job 12               # one job by index
     python cities/run_city.py --array-task 3 --per-task 4   # jobs 12-15 (Slurm array)
     python cities/run_city.py --list                 # print all jobs
+    python cities/run_city.py --set osm --count      # number of jobs for the OpenStreetMap cities
 
 Results go to ``cities/results/<city>/<job name>.json`` (or ``--out``).  A job
 whose result exists is skipped, so an interrupted batch can be resubmitted.
@@ -48,7 +49,7 @@ def run_job(j: dict, out_dir: Path) -> Path:
     if path.exists():
         return path
     t0 = time.time()
-    scale = X.BASE_SCALE[j["city"]] * j["demand"]
+    scale = X.base_scale(j["city"]) * j["demand"]
     sim = S.make_sim(j["city"], j["share"], j["ctl"], tau_cav=j["tau_cav"], demand_scale=scale,
                      lost_time_s=j["lost"], cycle_s=j["cycle"], het=j["het"], history="light")
     n_demand = int(round(S.DEMAND_S / sim.dt))
@@ -104,8 +105,9 @@ def run_job(j: dict, out_dir: Path) -> Path:
                              cav=base64.b64encode(mix.tobytes()).decode())
         geo = city_dir / "geometry.json"
         if not geo.exists():
-            geo.write_text(json.dumps(dict(geometry(sim), stats=S.city_model(j["city"]).stats,
-                                           title=S.city_model(j["city"]).title), separators=(",", ":")))
+            meta = dict(S.CITIES[j["city"]].get("meta") or dict(source="TNTP (Jahn et al. 2005)", country="Germany"))
+            geo.write_text(json.dumps(dict(geometry(sim), stats=dict(S.city_model(j["city"]).stats, base_scale=X.base_scale(j["city"])),
+                                           title=S.city_model(j["city"]).title, meta=meta), separators=(",", ":")))
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, separators=(",", ":")))
     os.replace(tmp, path)
@@ -119,8 +121,13 @@ def main():
     ap.add_argument("--per-task", type=int, default=1)
     ap.add_argument("--out", default=str(HERE / "results"))
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--count", action="store_true", help="print the number of jobs and exit")
+    ap.add_argument("--set", default="berlin", choices=["berlin", "osm", "all"], help="which cities (job ids are per set)")
     a = ap.parse_args()
-    J = X.jobs()
+    J = X.jobs(a.set)
+    if a.count:
+        print(len(J))
+        return
     if a.list:
         for j in J:
             print(j["id"], X.job_name(j))

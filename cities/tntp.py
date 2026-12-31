@@ -15,9 +15,10 @@ Conversion rules (all documented in ``cities/README.md``):
 * lanes = TNTP capacity / ``capacity_per_lane`` rounded, between 1 and 4;
 * zone centroids become an origin terminal feeding an unsignalized zone hub
   and a destination terminal; centroid connectors keep their topology;
-* intersections with three or more incoming street approaches are signalized
-  with two phases, obtained by grouping the approaches by their bearing;
-  all other nodes are unsignalized;
+* Berlin: intersections with three or more incoming street approaches are
+  signalized with two phases, obtained by grouping the approaches by their
+  bearing; all other nodes are unsignalized.  OpenStreetMap cities: the
+  junctions listed in ``*_signals.txt`` are signalized the same way;
 * every approach may use every outgoing link except the U-turn (a U-turn is
   allowed only at a dead end, where it is the only way out);
 * the trip table is used as the one-hour peak OD volume (optionally keeping
@@ -55,6 +56,24 @@ CITIES = {
                        title="Berlin Tiergarten", coord_m=1609.344),
 }
 
+BERLIN = list(CITIES)
+
+
+def register_osm_cities(root: Path = DATA) -> list[str]:
+    """Add the networks built from OpenStreetMap by ``cities/osm_city.py`` (folders OSM-<name>)."""
+    import json
+    names = []
+    for meta_file in sorted(root.glob("OSM-*/meta.json")):
+        meta = json.loads(meta_file.read_text())
+        name = meta["name"]
+        CITIES[name] = dict(folder=meta_file.parent.name, prefix=name, title=meta.get("title", name), coord_m=1.0,
+                            signals=f"{name}_signals.txt", meta=meta, root=root)
+        names.append(name)
+    return names
+
+
+OSM = register_osm_cities()
+
 
 @dataclass
 class CityModel:
@@ -78,7 +97,7 @@ def _rows(path: Path) -> list[list[str]]:
 
 def read_tntp(name: str):
     cfg = CITIES[name]
-    d = DATA / cfg["folder"]
+    d = cfg.get("root", DATA) / cfg["folder"]
     meta = {}
     for line in (d / f"{cfg['prefix']}_net.tntp").read_text().splitlines():
         m = re.match(r"<(.+?)>\s*(\S+)", line.strip())
@@ -123,6 +142,11 @@ def build_city(
     cycle_s: float = 60.0,
 ) -> CityModel:
     n_zones, links, coords, od = read_tntp(name)
+    cfg = CITIES[name]
+    sigset = None
+    if cfg.get("signals"):  # signals mapped in OpenStreetMap (or inferred there from road classes)
+        sig_file = cfg.get("root", DATA) / cfg["folder"] / cfg["signals"]
+        sigset = {int(t) for t in sig_file.read_text().split()}
     w_max = vehicle_length_m / min_time_gap_s
     min_cell = max(vf_mps, w_max) * dt_s * 1.02
     net = Network()
@@ -199,7 +223,10 @@ def build_city(
             continue
         ins, outs = incoming[nid], outgoing[nid]
         street_in = [l for l in ins if link_kind[l] == "street"]
-        signalized = node.node_name.startswith("N") and len(street_in) >= 3
+        if sigset is None:
+            signalized = node.node_name.startswith("N") and len(street_in) >= 3
+        else:  # degenerate phase splits (approaches on one axis) are reverted below
+            signalized = node.node_name.startswith("N") and int(node.node_name[1:]) in sigset and len(street_in) >= 2
         groups = {0: [], 1: []}
         if signalized:
             node.node_type = NodeType.SIGNALIZED
