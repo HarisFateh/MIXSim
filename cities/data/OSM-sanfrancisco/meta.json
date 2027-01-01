@@ -1,0 +1,38 @@
+{
+ "name": "sanfrancisco",
+ "title": "San Francisco Downtown and SoMa",
+ "country": "USA",
+ "bbox": [
+  37.7745,
+  -122.4185,
+  37.7985,
+  -122.3925
+ ],
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0, (c) OpenStreetMap contributors",
+ "built": "2026-12-31",
+ "crs": "EPSG:32610",
+ "origin_lonlat": [
+  -122.41867711051972,
+  37.77454001279283
+ ],
+ "road_classes": [
+  "trunk",
+  "primary",
+  "secondary",
+  "tertiary",
+  "unclassified",
+  "residential"
+ ],
+ "signal_source": "osm",
+ "junctions": 498,
+ "signals": 254,
+ "osm_signal_nodes": 555,
+ "zones": 28,
+ "gates": 12,
+ "interior_zones": 16,
+ "street_links": 1274,
+ "trips_initial": 19920.0,
+ "demand": "synthetic gravity model",
+ "decay_m": 1200.0
+}

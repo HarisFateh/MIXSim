@@ -2,7 +2,18 @@
 
 The files in this folder are **not** covered by the MIT licence of MIXSim.
 
-They are copied unchanged from the Transportation Networks for Research
+## OSM-* folders
+
+The `OSM-*` folders (San Francisco, Athens, Barcelona, Shanghai) are derived
+from OpenStreetMap data, © OpenStreetMap contributors, and are available under
+the Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/.
+They were downloaded and converted on Roihu on 31 December 2026 and 1 January
+2027 by `cities/osm_city.py`. The trip tables in these folders are synthetic
+(gravity model), not observed demand.
+
+## Berlin folders
+
+The Berlin files are copied unchanged from the Transportation Networks for Research
 repository (https://github.com/bstabler/TransportationNetworks), which states
 that the data sets are for academic research purposes only. The Berlin
 networks were provided by R. Möhring (TU Berlin), A. Schulz (MIT) and

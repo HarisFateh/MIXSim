@@ -243,24 +243,25 @@ select{font:500 14px var(--font);padding:6px 10px;border-radius:8px;border:1px s
 <!-- OVERVIEW -->
 <section class="view" data-view="overview">
   <div class="facts" id="facts"></div>
-  <h2 style="margin-top:44px" data-i18n="f_h">What the Berlin runs show</h2>
-  <p class="sub" data-i18n="f_sub">Each case is one deterministic run. Differences of a few percent between neighbouring cases can come from route switching and should not be read as findings on their own.</p>
+  <h2 style="margin-top:44px" data-i18n="f_h">What the runs show</h2>
+  <p class="sub" data-i18n="f_sub">Four Berlin districts with real trip tables and four OpenStreetMap city centres with synthetic demand, 704 runs. Each case is one deterministic run. In Shanghai, runs that should be identical differ by up to 1 % through route switching, so differences of a few percent between neighbouring cases are not findings on their own.</p>
   <div class="find">
     <div class="card">
-      <span class="tag ok" data-i18n="t_ok">holds in every network</span>
+      <span class="tag ok" data-i18n="t_ok">holds in all eight cities</span>
       <ul>
-        <li data-i18n-html="ok1"><b>CAVs reduce delay strongly.</b> From 0 % to 100 % CAV, total travel time falls by 15 to 46 % under every controller in every district.</li>
-        <li data-i18n-html="ok2"><b>Conservative CAVs hurt.</b> With a 2.6 s CAV time gap, TTS at 100 % CAV is 2.2 to 4.4 times the value with HDV-like 1.3 s gaps. With a 1.3 s gap (equal to HDVs) the results do not depend on the share at all, as they should.</li>
-        <li data-i18n-html="ok3"><b>Where CAVs drive matters.</b> At the same 50 % network share, putting the CAVs on the longest trips lowers TTS by 2 to 13 % compared with a uniform mix.</li>
-        <li data-i18n-html="ok4"><b>Plain fixed time is never the best choice without lost time.</b> In E1 it is the worst or close to the worst controller in all four districts. With 5 s lost time and longer cycles it can be competitive (see E5).</li>
+        <li data-i18n-html="ok1"><b>CAVs always reduce delay, by very different amounts.</b> From 0 % to 100 % CAV, TTS falls under every controller in every city: by 15 to 46 % in Berlin, 14 to 25 % in Athens and Shanghai, 7 to 18 % in San Francisco and only 3 to 6 % in Barcelona.</li>
+        <li data-i18n-html="ok2"><b>Conservative CAVs hurt everywhere.</b> With a 2.6 s CAV time gap, TTS at 100 % CAV is 1.05 (Barcelona) to 4.4 (Prenzlauer Berg) times the value with HDV-like 1.3 s gaps.</li>
+        <li data-i18n-html="ok3"><b>CAVs on long trips help most.</b> At the same 50 % network share, giving the CAVs to the longest trips lowers TTS against a uniform mix in all 16 city and controller cases, by 0.6 to 13 %.</li>
+        <li data-i18n-html="ok4"><b>Plain fixed time is never the best choice without lost time.</b> In E1 it is 8 to 68 % above the best controller in every city.</li>
       </ul>
     </div>
     <div class="card">
-      <span class="tag warn" data-i18n="t_warn">depends on the network</span>
+      <span class="tag warn" data-i18n="t_warn">depends on the city</span>
       <ul>
-        <li data-i18n-html="w1"><b>No controller wins everywhere.</b> Max Pressure is best in Prenzlauer Berg and mostly in Tiergarten, demand-proportional fixed time is best in Friedrichshain and Mitte by 2 to 9 %.</li>
-        <li data-i18n-html="w2"><b>Max Pressure is fragile in oversaturation.</b> Without CAVs, at 1.2 to 1.4 times the base demand, it is 39 to 60 % worse than fixed time in Friedrichshain. In Prenzlauer Berg at 1.4 times the base demand, five of the six runs do not clear within 3 h.</li>
-        <li data-i18n-html="w3"><b>Long cycles with lost time penalise Max Pressure most.</b> With 5 s lost time and a 120 s cycle it has the highest TTS of the three controllers in Friedrichshain and Prenzlauer Berg without CAVs.</li>
+        <li data-i18n-html="w1"><b>Demand-proportional fixed time is best in six of eight cities.</b> Max Pressure wins only in Prenzlauer Berg and at some shares in Tiergarten, and is 28 to 46 % behind in Athens and San Francisco. DPFT sets its greens from the same static demand it is tested on, which favours it. Max Pressure needs no knowledge of the demand.</li>
+        <li data-i18n-html="w2"><b>Max Pressure in oversaturation depends on the network.</b> At 1.2 to 1.4 times the base demand without CAVs it falls behind fixed time only in Friedrichshain and Prenzlauer Berg, by up to 60 %. In Athens, Mitte, Shanghai and Tiergarten its lead over fixed time grows instead, up to 40 %.</li>
+        <li data-i18n-html="w3"><b>Lost time changes the ranking.</b> With 5 s lost time and a 120 s cycle, fixed time is best in Friedrichshain and Prenzlauer Berg, demand-proportional fixed time in the other six cities, and Max Pressure is never best.</li>
+        <li data-i18n-html="w4"><b>Barcelona barely reacts to the CAV time gap.</b> Even 2.6 s gaps raise TTS by only 5 %, so its delay in the model is not set by link capacity. The mechanism has not been pinned down yet, so read the Barcelona results with care.</li>
       </ul>
     </div>
   </div>
@@ -374,16 +375,16 @@ const FI = {
   eyebrow:"todelliset kaupunkiverkot · interaktiiviset tulokset",
   h1:"Sekaliikenne<br><em>todellisilla kaduilla.</em>",
   lead:"IEEE Access -artikkelin kokeet toistettuna todellisissa katuverkoissa: Berliinin kaupunginosat todellisilla matkataulukoilla ja OpenStreetMapista rakennetut kaupunkikeskustat synteettisellä kysynnällä. CAV-osuus, CAV-aikaväli, kysynnän taso, CAV:iden sijoittuminen ja menetetty aika, kukin kiinteällä, kysyntään suhteutetulla kiinteällä ja Max Pressure -ohjauksella.",
-  f_h:"Mitä Berliinin ajot näyttävät",
-  f_sub:"Jokainen tapaus on yksi deterministinen ajo. Muutaman prosentin erot vierekkäisten tapausten välillä voivat johtua reittien vaihtumisesta, eikä niitä pidä tulkita tuloksiksi sellaisenaan.",
-  t_ok:"pätee jokaisessa verkossa", t_warn:"riippuu verkosta",
-  ok1:"<b>CAV:t vähentävät viivettä selvästi.</b> Kun CAV-osuus kasvaa 0 %:sta 100 %:iin, kokonaismatka-aika laskee 15–46 % jokaisella ohjauksella jokaisessa kaupunginosassa.",
-  ok2:"<b>Varovaiset CAV:t haittaavat.</b> 2,6 s aikavälillä TTS on 100 %:n CAV-osuudella 2,2–4,4-kertainen HDV:n kaltaiseen 1,3 s aikaväliin verrattuna. 1,3 s aikavälillä (sama kuin HDV:llä) tulokset eivät riipu osuudesta lainkaan, kuten pitääkin.",
-  ok3:"<b>Sillä on väliä, missä CAV:t ajavat.</b> Samalla 50 %:n osuudella CAV:iden sijoittaminen pisimmille matkoille laskee TTS:ää 2–13 % tasaiseen jakaumaan verrattuna.",
-  ok4:"<b>Pelkkä kiinteä ohjaus ei ole koskaan paras ilman menetettyä aikaa.</b> E1:ssä se on huonoin tai lähes huonoin ohjaus kaikissa neljässä kaupunginosassa. 5 s menetetyllä ajalla ja pidemmillä kierroilla se voi olla kilpailukykyinen (ks. E5).",
-  w1:"<b>Mikään ohjaus ei voita kaikkialla.</b> Max Pressure on paras Prenzlauer Bergissä ja enimmäkseen Tiergartenissa, kysyntään suhteutettu kiinteä ohjaus Friedrichshainissa ja Mittessä 2–9 %:lla.",
-  w2:"<b>Max Pressure on herkkä ylikuormitukselle.</b> Ilman CAV:eja 1,2–1,4-kertaisella kysynnällä se on Friedrichshainissa 39–60 % kiinteää ohjausta huonompi. Prenzlauer Bergissä 1,4-kertaisella kysynnällä viisi kuudesta ajosta ei purkaudu 3 tunnissa.",
-  w3:"<b>Pitkät kierrot menetetyllä ajalla rankaisevat eniten Max Pressurea.</b> 5 s menetetyllä ajalla ja 120 s kierrolla sen TTS on kolmesta ohjauksesta suurin Friedrichshainissa ja Prenzlauer Bergissä ilman CAV:eja.",
+  f_h:"Mitä ajot näyttävät",
+  f_sub:"Neljä Berliinin kaupunginosaa todellisilla matkataulukoilla ja neljä OpenStreetMapin kaupunkikeskustaa synteettisellä kysynnällä, 704 ajoa. Jokainen tapaus on yksi deterministinen ajo. Shanghaissa ajot, joiden pitäisi olla identtisiä, eroavat reittien vaihtumisen vuoksi jopa 1 %, joten muutaman prosentin erot vierekkäisten tapausten välillä eivät ole tuloksia sellaisenaan.",
+  t_ok:"pätee kaikissa kahdeksassa kaupungissa", t_warn:"riippuu kaupungista",
+  ok1:"<b>CAV:t vähentävät viivettä aina, mutta hyvin eri määriä.</b> Kun CAV-osuus kasvaa 0 %:sta 100 %:iin, TTS laskee jokaisella ohjauksella jokaisessa kaupungissa: Berliinissä 15–46 %, Ateenassa ja Shanghaissa 14–25 %, San Franciscossa 7–18 % ja Barcelonassa vain 3–6 %.",
+  ok2:"<b>Varovaiset CAV:t haittaavat kaikkialla.</b> 2,6 s aikavälillä TTS on 100 %:n CAV-osuudella 1,05-kertainen (Barcelona) – 4,4-kertainen (Prenzlauer Berg) HDV:n kaltaiseen 1,3 s aikaväliin verrattuna.",
+  ok3:"<b>CAV:t pitkillä matkoilla auttavat eniten.</b> Samalla 50 %:n osuudella CAV:iden sijoittaminen pisimmille matkoille laskee TTS:ää tasaiseen jakaumaan verrattuna kaikissa 16 kaupunki- ja ohjaustapauksessa, 0,6–13 %.",
+  ok4:"<b>Pelkkä kiinteä ohjaus ei ole koskaan paras ilman menetettyä aikaa.</b> E1:ssä se on 8–68 % parhaan ohjauksen yläpuolella jokaisessa kaupungissa.",
+  w1:"<b>Kysyntään suhteutettu kiinteä ohjaus on paras kuudessa kaupungissa kahdeksasta.</b> Max Pressure voittaa vain Prenzlauer Bergissä ja osalla osuuksista Tiergartenissa, ja se jää 28–46 % jälkeen Ateenassa ja San Franciscossa. DPFT asettaa vihreänsä samasta staattisesta kysynnästä, jolla sitä testataan, mikä suosii sitä. Max Pressure ei tarvitse tietoa kysynnästä.",
+  w2:"<b>Max Pressure ylikuormituksessa riippuu verkosta.</b> 1,2–1,4-kertaisella kysynnällä ilman CAV:eja se jää kiinteästä ohjauksesta jälkeen vain Friedrichshainissa ja Prenzlauer Bergissä, jopa 60 %. Ateenassa, Mittessä, Shanghaissa ja Tiergartenissa sen etu kiinteään ohjaukseen päinvastoin kasvaa, jopa 40 %:iin.",
+  w3:"<b>Menetetty aika muuttaa järjestystä.</b> 5 s menetetyllä ajalla ja 120 s kierrolla kiinteä ohjaus on paras Friedrichshainissa ja Prenzlauer Bergissä, kysyntään suhteutettu kiinteä ohjaus muissa kuudessa kaupungissa, eikä Max Pressure ole koskaan paras.",
   m_h:"Miten verkot rakennettiin",
   m1h:"Todelliset kadut", m1p:"Neljän Berliinin kaupunginosan katuverkot, kapasiteetit ja tunnittaiset matkataulukot Transportation Networks for Research -kokoelmasta (Jahn ym., Operations Research 2005). Kaistamäärä saadaan kapasiteetista 900 ajon/h kaistaa kohti.",
   m2h:"Päätellyt valot", m2p:"Liittymät, joihin tulee vähintään kolme katua, saavat kaksi vaihetta tulosuunnan mukaan. Todellisia valo-ohjelmia ei ole aineistossa, joten tämä on oletus, kuten myös sallitut kääntymiset (kaikki paitsi U-käännökset, umpikujia lukuun ottamatta).",
@@ -399,23 +400,24 @@ const FI = {
   csv:"Lataa CSV", runs_note:"TTS, PA ja CT kuten artikkelissa. TTS-jono on lähtöjonoissa ennen verkkoon tuloa vietetty osa. Ajo, joka ei purkautunut 3 tunnin kuluessa kysynnän päättymisestä, on merkitty, ja sen TTS on alaraja.",
   ft_1:"Berliinin aineisto: Transportation Networks for Research, vain akateemiseen käyttöön. Muut kaupungit: karttatiedot © OpenStreetMapin tekijät, ODbL.",
   m4h:"Kaupunkikeskustat OpenStreetMapista", m4p:"Kadut, yksisuuntaisuus, kaistat ja liikennevalojen sijainnit ovat OpenStreetMapista. Matkakysyntä ei ole: OSM:ssä ei ole matkataulukoita, joten matkat noudattavat vyöhykkeiden välistä gravitaatiomallia, joka on skaalattu niin, että pelkkien HDV:iden tapaus ruuhkautuu mutta purkautuu. Nämä kaupungit testaavat MIXSimiä todellisilla katuverkoilla, mutta niiden luvut eivät kuvaa todellista liikennettä.",
-  p_cmp:"Vertaa rinnakkain", cmp_off:"Pois", cmp_on:"Päällä"
+  p_cmp:"Vertaa rinnakkain", cmp_off:"Pois", cmp_on:"Päällä",
+  w4:"<b>Barcelona tuskin reagoi CAV-aikaväliin.</b> Jopa 2,6 s aikavälit nostavat TTS:ää vain 5 %, joten mallin viivettä ei siellä määrää linkkien kapasiteetti. Mekanismia ei ole vielä selvitetty, joten Barcelonan tuloksia kannattaa lukea varoen."
 };
 const SV = {
   v_over:"Översikt", v_nets:"Nät", v_rep:"Uppspelning", v_res:"Resultat", v_runs:"Alla körningar", home:"← MIXSim startsida",
   eyebrow:"riktiga stadsnät · interaktiva resultat",
   h1:"Blandad trafik på<br><em>riktiga stadsgator.</em>",
   lead:"Experimenten i artikeln i IEEE Access upprepade på riktiga gatunät: stadsdelar i Berlin med verkliga resematriser och stadskärnor byggda från OpenStreetMap med syntetisk efterfrågan. CAV-andel, CAV-tidslucka, efterfrågenivå, CAV:ernas rumsliga fördelning och förlorad tid, var och en med fast tidsstyrning, efterfrågeproportionell fast tidsstyrning och Max Pressure.",
-  f_h:"Vad körningarna i Berlin visar",
-  f_sub:"Varje fall är en deterministisk körning. Skillnader på några procent mellan närliggande fall kan bero på att rutter byts och ska inte tolkas som resultat i sig.",
-  t_ok:"gäller i alla nät", t_warn:"beror på nätet",
-  ok1:"<b>CAV minskar fördröjningen kraftigt.</b> Från 0 % till 100 % CAV sjunker den totala restiden med 15 till 46 % med alla styrningar i alla stadsdelar.",
-  ok2:"<b>Försiktiga CAV försämrar.</b> Med 2,6 s tidslucka är TTS vid 100 % CAV 2,2 till 4,4 gånger värdet med HDV-lika 1,3 s. Med 1,3 s (samma som HDV) beror resultaten inte alls på andelen, precis som de ska.",
-  ok3:"<b>Var CAV kör spelar roll.</b> Vid samma andel på 50 % sänker CAV på de längsta resorna TTS med 2 till 13 % jämfört med en jämn fördelning.",
-  ok4:"<b>Enkel fast tidsstyrning är aldrig bäst utan förlorad tid.</b> I E1 är den sämst eller nästan sämst i alla fyra stadsdelar. Med 5 s förlorad tid och längre omloppstider kan den vara konkurrenskraftig (se E5).",
-  w1:"<b>Ingen styrning vinner överallt.</b> Max Pressure är bäst i Prenzlauer Berg och oftast i Tiergarten, efterfrågeproportionell fast tidsstyrning är bäst i Friedrichshain och Mitte med 2 till 9 %.",
-  w2:"<b>Max Pressure är känslig vid överbelastning.</b> Utan CAV, vid 1,2 till 1,4 gånger basefterfrågan, är den 39 till 60 % sämre än fast tidsstyrning i Friedrichshain. I Prenzlauer Berg vid 1,4 gånger basefterfrågan avvecklas fem av sex körningar inte inom 3 h.",
-  w3:"<b>Långa omloppstider med förlorad tid straffar Max Pressure mest.</b> Med 5 s förlorad tid och 120 s omloppstid har den högst TTS av de tre styrningarna i Friedrichshain och Prenzlauer Berg utan CAV.",
+  f_h:"Vad körningarna visar",
+  f_sub:"Fyra stadsdelar i Berlin med verkliga resematriser och fyra stadskärnor från OpenStreetMap med syntetisk efterfrågan, 704 körningar. Varje fall är en deterministisk körning. I Shanghai skiljer sig körningar som borde vara identiska med upp till 1 % eftersom rutter byts, så skillnader på några procent mellan närliggande fall är inte resultat i sig.",
+  t_ok:"gäller i alla åtta städer", t_warn:"beror på staden",
+  ok1:"<b>CAV minskar alltid fördröjningen, men i mycket olika grad.</b> Från 0 % till 100 % CAV sjunker TTS med alla styrningar i alla städer: med 15 till 46 % i Berlin, 14 till 25 % i Aten och Shanghai, 7 till 18 % i San Francisco och bara 3 till 6 % i Barcelona.",
+  ok2:"<b>Försiktiga CAV försämrar överallt.</b> Med 2,6 s tidslucka är TTS vid 100 % CAV 1,05 (Barcelona) till 4,4 (Prenzlauer Berg) gånger värdet med HDV-lika 1,3 s.",
+  ok3:"<b>CAV på långa resor hjälper mest.</b> Vid samma andel på 50 % sänker CAV på de längsta resorna TTS jämfört med en jämn fördelning i alla 16 fall av stad och styrning, med 0,6 till 13 %.",
+  ok4:"<b>Enkel fast tidsstyrning är aldrig bäst utan förlorad tid.</b> I E1 ligger den 8 till 68 % över den bästa styrningen i alla städer.",
+  w1:"<b>Efterfrågeproportionell fast tidsstyrning är bäst i sex av åtta städer.</b> Max Pressure vinner bara i Prenzlauer Berg och vid vissa andelar i Tiergarten, och ligger 28 till 46 % efter i Aten och San Francisco. DPFT sätter sina gröntider utifrån samma statiska efterfrågan som den testas med, vilket gynnar den. Max Pressure behöver ingen kunskap om efterfrågan.",
+  w2:"<b>Max Pressure vid överbelastning beror på nätet.</b> Vid 1,2 till 1,4 gånger basefterfrågan utan CAV hamnar den efter fast tidsstyrning bara i Friedrichshain och Prenzlauer Berg, med upp till 60 %. I Aten, Mitte, Shanghai och Tiergarten växer i stället dess försprång mot fast tidsstyrning, upp till 40 %.",
+  w3:"<b>Förlorad tid ändrar rangordningen.</b> Med 5 s förlorad tid och 120 s omloppstid är fast tidsstyrning bäst i Friedrichshain och Prenzlauer Berg, efterfrågeproportionell fast tidsstyrning i de övriga sex städerna, och Max Pressure är aldrig bäst.",
   m_h:"Hur näten byggdes",
   m1h:"Riktiga gator", m1p:"Gatunät, kapaciteter och resematriser per timme för fyra stadsdelar i Berlin från samlingen Transportation Networks for Research (Jahn m.fl., Operations Research 2005). Antalet körfält följer av kapaciteten med 900 fordon/h per körfält.",
   m2h:"Härledda signaler", m2p:"Korsningar med minst tre inkommande gator får två signalfaser grupperade efter tillfartens riktning. Verkliga signalplaner finns inte i data, så detta är ett antagande, liksom de tillåtna svängarna (alla utom U-svängar, utom vid återvändsgator).",
@@ -431,7 +433,8 @@ const SV = {
   p_cmp:"Jämför sida vid sida", cmp_off:"Av", cmp_on:"På",
   r_exp:"Experiment", r_sum:"Rangordning", r_met:"Mått", r_rel:"Δ mot 0 %",
   csv:"Ladda ner CSV", runs_note:"TTS, PA och CT som i artikeln. TTS i kö är den del som tillbringas i köer vid startpunkterna innan fordonen kommer in i nätet. En körning som inte avvecklades inom 3 h efter att efterfrågan upphört är markerad, och dess TTS är en nedre gräns.",
-  ft_1:"Berlins data: Transportation Networks for Research, endast för akademiskt bruk. Övriga städer: kartdata © OpenStreetMaps bidragsgivare, ODbL."
+  ft_1:"Berlins data: Transportation Networks for Research, endast för akademiskt bruk. Övriga städer: kartdata © OpenStreetMaps bidragsgivare, ODbL.",
+  w4:"<b>Barcelona reagerar knappt på CAV-tidsluckan.</b> Även 2,6 s tidslucka höjer TTS med bara 5 %, så fördröjningen i modellen bestäms där inte av länkarnas kapacitet. Mekanismen är inte utredd än, så läs Barcelonas resultat med försiktighet."
 };
 const SVT = {
   "0 % CAV":"0 % CAV", "143 veh/km/lane (jam)":"143 fordon/km/körfält (stopp)", "CAV share [%]":"CAV-andel [%]", "CAV time gap τ_CAV [s]":"CAV-tidslucka τ_CAV [s]",

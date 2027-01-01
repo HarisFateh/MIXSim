@@ -1,5 +1,9 @@
-city,zones,street_nodes,signalized,links,street_links,cells,movements,od_pairs_total,od_pairs_kept,trips_total,stretched_links,dead_end_uturns,min_cell_m,dt_s
-Friedrichshain,23,201,37,546,339,1634,1110,506,233,11205.1,46,8,28.3,2.0
-Prenzlauer Berg,38,314,29,787,451,2258,1453,1406,528,16659.9,61,9,28.3,2.0
-Mitte,36,361,58,907,583,2447,1786,1260,546,11481.9,53,11,28.3,2.0
-Tiergarten,26,333,35,792,560,2276,1489,644,205,10754.9,161,7,28.3,2.0
+city,zones,street_nodes,signalized,links,street_links,cells,movements,od_pairs_total,od_pairs_kept,trips_total,stretched_links,dead_end_uturns,min_cell_m,dt_s,base_scale
+Friedrichshain,23,201,37,546,339,1634,1110,506,233,11205.1,46,8,28.3,2.0,
+Prenzlauer Berg,38,314,29,787,451,2258,1453,1406,528,16659.9,61,9,28.3,2.0,
+Mitte,36,361,58,907,583,2447,1786,1260,546,11481.9,53,11,28.3,2.0,
+Tiergarten,26,333,35,792,560,2276,1489,644,205,10754.9,161,7,28.3,2.0,
+Barcelona,25,192,116,557,390,1167,1171,600,289,6640.0,2,0,28.3,2.0,2.5
+Athens,28,699,148,1581,1325,2380,2952,756,342,25720.0,33,27,28.3,2.0,0.8
+San Francisco,28,563,254,1518,1274,2844,3175,756,382,19920.0,10,41,28.3,2.0,1.25
+Shanghai,28,448,172,1322,1056,3089,2953,756,372,15840.0,13,11,28.3,2.0,2.5

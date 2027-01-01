@@ -1,0 +1,38 @@
+{
+ "name": "barcelona",
+ "title": "Barcelona Eixample",
+ "country": "Spain",
+ "bbox": [
+  41.383,
+  2.152,
+  41.401,
+  2.176
+ ],
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0, (c) OpenStreetMap contributors",
+ "built": "2026-12-31",
+ "crs": "EPSG:32631",
+ "origin_lonlat": [
+  2.1522731442921055,
+  41.3829363944308
+ ],
+ "road_classes": [
+  "trunk",
+  "primary",
+  "secondary",
+  "tertiary",
+  "unclassified",
+  "residential"
+ ],
+ "signal_source": "osm",
+ "junctions": 166,
+ "signals": 116,
+ "osm_signal_nodes": 866,
+ "zones": 25,
+ "gates": 12,
+ "interior_zones": 13,
+ "street_links": 390,
+ "trips_initial": 6640.0,
+ "demand": "synthetic gravity model",
+ "decay_m": 1200.0
+}

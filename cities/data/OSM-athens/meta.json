@@ -1,0 +1,38 @@
+{
+ "name": "athens",
+ "title": "Athens city centre",
+ "country": "Greece",
+ "bbox": [
+  37.968,
+  23.718,
+  37.9895,
+  23.746
+ ],
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0, (c) OpenStreetMap contributors",
+ "built": "2026-12-31",
+ "crs": "EPSG:32634",
+ "origin_lonlat": [
+  23.717320395434644,
+  37.96804576456177
+ ],
+ "road_classes": [
+  "trunk",
+  "primary",
+  "secondary",
+  "tertiary",
+  "unclassified",
+  "residential"
+ ],
+ "signal_source": "osm",
+ "junctions": 643,
+ "signals": 148,
+ "osm_signal_nodes": 585,
+ "zones": 28,
+ "gates": 12,
+ "interior_zones": 16,
+ "street_links": 1325,
+ "trips_initial": 25720.0,
+ "demand": "synthetic gravity model",
+ "decay_m": 1200.0
+}
