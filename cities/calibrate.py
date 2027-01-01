@@ -86,7 +86,7 @@ def select(city: str) -> dict:
 
 def select_all() -> dict:
     out = {c: select(c) for c in X.cities("osm")}
-    tmp = X.BASE_FILE.with_suffix(".tmp")
+    tmp = X.BASE_FILE.with_suffix(f".{os.getpid()}.{time.time_ns()}.tmp")  # unique: array tasks may select at the same time
     tmp.write_text(json.dumps(out, indent=1))
     os.replace(tmp, X.BASE_FILE)
     return out
